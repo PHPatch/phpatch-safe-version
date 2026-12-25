@@ -111,6 +111,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
     `${plural(results.length, "plugin")} in your list`,
     count("closed") && `${count("closed")} removed from WordPress.org`,
     unsure && `${unsure} couldn’t be checked`,
+    count("minor") && `${count("minor")} with low-impact notes only`,
     clear.length && `${clear.length} with nothing known`,
   ].filter(Boolean).join(", ");
 
@@ -166,6 +167,8 @@ function advice(r: Result): React.ReactNode {
       return <>Removed from WordPress.org{r.closedReason ? ` (${r.closedReason.toLowerCase()})` : ""}. It won’t get updates, so plan to replace it.</>;
     case "needs-version":
       return <>Add its version. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
+    case "minor":
+      return <>No significant vulnerability is known for this version</>;
     default:
       return r.directory === "unavailable"
         ? <>Couldn’t check this one: WordPress.org didn’t answer. Try again shortly.</>
@@ -195,6 +198,12 @@ function Row({ r, meta }: { r: Result; meta: IndexMeta }) {
               <ul className="vulns">{r.vulns.map((v) => <Hole key={v.id} v={v} meta={meta} />)}</ul>
             </details>
           </>
+        )}
+        {r.notes.length > 0 && (
+          <details>
+            <summary>{plural(r.notes.length, "low-impact note")}, not counted above</summary>
+            <ul className="vulns">{r.notes.map((v) => <Hole key={v.id} v={v} meta={meta} />)}</ul>
+          </details>
         )}
       </div>
     </li>

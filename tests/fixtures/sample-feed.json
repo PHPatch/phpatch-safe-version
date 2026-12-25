@@ -385,5 +385,51 @@
     "license_url": "https://example.com/sample-licence"
    }
   }
+ },
+ "00000000-0000-4000-8000-000000000009": {
+  "id": "00000000-0000-4000-8000-000000000009",
+  "title": "Sample Gallery (All Versions) - Version Number Shown in Page Source",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Gallery",
+    "slug": "sample-gallery",
+    "affected_versions": {
+     "*": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "*",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": ""
+   }
+  ],
+  "informational": true,
+  "description": "",
+  "references": [
+   "https://example.com/sample/9"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 0,
+   "rating": "None"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-05 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
  }
 }

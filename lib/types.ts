@@ -44,7 +44,7 @@ export interface InputItem {
   version: string | null;
 }
 
-export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "clear";
+export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "minor" | "clear";
 
 /** One step on the way from the installed version to the target. */
 export interface Step {
@@ -58,6 +58,8 @@ export interface Result {
   name: string;
   version: string | null;
   vulns: Vuln[];
+  /** Records the source marks informational. Shown, but they never decide the advice. */
+  notes: Vuln[];
   /** Lowest version with no known vulnerability, or null when there is none. */
   target: string | null;
   steps: Step[];

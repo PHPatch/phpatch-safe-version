@@ -28,8 +28,8 @@ const CASES: [string, string | null, string, string | null][] = [
   ["sample-seo", "3.0-RC1", "vulnerable", "3.0"],
   ["sample-forms", "5.2.3", "clear", null],
   ["sample-forms", "6.0", "clear", null],
-  ["sample-gallery", "2.10", "clear", null],
-  ["sample-gallery", "2.11.1", "clear", null],
+  ["sample-gallery", "2.10", "minor", null],
+  ["sample-gallery", "2.11.1", "minor", null],
   ["sample-shop", "8.0.3", "clear", null],
   ["sample-shop", "8.1.2", "clear", null],
   ["sample-seo", "3.0", "clear", null],
@@ -54,6 +54,14 @@ test("the step path shows why the first fix is not enough", () => {
 test("warns about the update that only closes the worst hole", () => {
   assert.deepEqual(run("sample-forms", "5.0").trap, { version: "5.1.1", open: 2 });
   assert.equal(run("sample-gallery", "2.9").trap, null);
+});
+
+test("informational records never decide the advice, but are still shown", () => {
+  const old = run("sample-gallery", "2.9");
+  assert.equal(old.target, "2.10");
+  assert.equal(old.vulns.length, 1);
+  assert.equal(old.notes.length, 1);
+  assert.equal(run("sample-gallery", "2.10").notes.length, 1);
 });
 
 test("WP Rocket, from its published records", () => {

@@ -8,11 +8,11 @@ const MAX_STEPS = 6;
  * The version that fixes one hole can still carry another, so a target has to
  * clear every known vulnerability of the plugin, not only the ones found today.
  */
-function plan(entry: PluginEntry, current: string, worst: Vuln, latest?: string) {
-  const known = new Set(entry.vulns.flatMap((v) => v.patched));
+function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
+  const known = new Set(holes.flatMap((v) => v.patched));
   if (latest) known.add(latest);
   const newer = [...known].filter((v) => compareVersions(v, current) > 0).sort(compareVersions);
-  const open = (v: string) => entry.vulns.filter((x) => affects(x, v)).length;
+  const open = (v: string) => holes.filter((x) => affects(x, v)).length;
   const at = newer.findIndex((v) => open(v) === 0);
   const path = at < 0 ? newer : newer.slice(0, at + 1);
 
@@ -29,7 +29,8 @@ function plan(entry: PluginEntry, current: string, worst: Vuln, latest?: string)
     }
   });
   const spare = steps.length - MAX_STEPS;
-  const middle = steps.slice(1, -1).filter((s) => s.version !== trap?.version).slice(0, Math.max(0, spare));
+  // Keep the first step, since that is the update most people would take next.
+  const middle = steps.slice(2, -1).filter((s) => s.version !== trap?.version).slice(0, Math.max(0, spare));
   const shown = steps.filter((s) => !middle.includes(s));
   return { target: at < 0 ? null : newer[at], steps: shown, trap };
 }
@@ -46,6 +47,7 @@ export function analyse(
     name: entry?.name || directory.name || input.name || input.slug || "Unknown plugin",
     version: input.version,
     vulns: [],
+    notes: [],
     target: null,
     steps: [],
     trap: null,
@@ -55,25 +57,29 @@ export function analyse(
     closedReason: directory.closedReason ?? null,
   };
 
-  if (entry && !input.version) {
-    return { ...base, verdict: "needs-version", vulns: entry.vulns };
+  // "Informational" records have little or no real-world impact, often cover every
+  // version and never get a fix. Counting them would condemn healthy plugins.
+  const holes = entry?.vulns.filter((v) => !v.informational) ?? [];
+  if (holes.length && !input.version) {
+    return { ...base, verdict: "needs-version", vulns: holes };
   }
   if (entry && input.version) {
-    const vulns = entry.vulns
+    base.notes = entry.vulns.filter((v) => v.informational && affects(v, input.version!));
+    const vulns = holes
       .filter((v) => affects(v, input.version!))
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     if (vulns.length) {
-      return { ...base, verdict: "vulnerable", vulns, ...plan(entry, input.version, vulns[0], directory.latest) };
+      return { ...base, verdict: "vulnerable", vulns, ...plan(holes, input.version, vulns[0], directory.latest) };
     }
   }
   if (directory.status === "closed") return { ...base, verdict: "closed" };
   // Never call something clear when neither source has heard of it: it may be a
   // typo, a premium plugin or custom code.
   if (!entry && directory.status !== "listed") return { ...base, verdict: "unrecognised" };
-  return base;
+  return base.notes.length ? { ...base, verdict: "minor" } : base;
 }
 
-const ORDER = { vulnerable: 0, closed: 1, "needs-version": 2, unrecognised: 3, clear: 4 };
+const ORDER = { vulnerable: 0, closed: 1, "needs-version": 2, unrecognised: 3, minor: 4, clear: 5 };
 
 export function sortResults(results: Result[]): Result[] {
   const worst = (r: Result) => r.vulns[0]?.score ?? 0;

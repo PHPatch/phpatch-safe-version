@@ -45,6 +45,8 @@ The list is used for the answer only. It isn't logged or stored. Plugin names ar
 
 ## Limits
 
+- It suggests the lowest version named in the vulnerability records or listed as latest on WordPress.org. An unnamed version in between may also be safe.
+- Records that Wordfence marks informational are shown as notes. They don't change the advice.
 - It knows published vulnerabilities only. "Nothing known" isn't proof that a plugin is safe.
 - Plugins only, not themes or WordPress itself. Up to 200 at a time.
 

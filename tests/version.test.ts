@@ -12,7 +12,7 @@ test("orders the versions that trip up semver", () => {
   assert.equal(compareVersions("2.0pl1", "2.0"), 1);
 });
 
-// PHP ranks "7.9." above "7.9". Here a stray trailing dot means the same version.
+// PHP ranks "7.9." below "7.9". Here a stray trailing dot means the same version.
 test("a trailing dot is ignored", () => assert.equal(compareVersions("7.9.", "7.9"), 0));
 
 test("range ends", () => {

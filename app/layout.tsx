@@ -27,8 +27,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {children}
         <footer className="foot">
           <p>
-            Vulnerability data comes from Wordfence Intelligence, © Defiant Inc., and CVE, © The MITRE
-            Corporation. <a href="/licences">Data licences</a>
+            {meta.mode === "live"
+              ? "Vulnerability data comes from Wordfence Intelligence, © Defiant Inc., and CVE, © The MITRE Corporation. "
+              : "The sample data was made up for this demo. "}
+            <a href="/licences">Data licences</a>
           </p>
           <p>
             Independent tool by PHPatch. Not affiliated with or endorsed by WordPress, Wordfence or AWS.
