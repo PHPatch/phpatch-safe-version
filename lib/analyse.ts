@@ -1,0 +1,83 @@
+import { compareVersions, inRange } from "./version.ts";
+import type { DirectoryInfo, InputItem, PluginEntry, Result, Step, Vuln } from "./types.ts";
+
+const affects = (vuln: Vuln, version: string) => vuln.ranges.some((r) => inRange(version, r));
+const MAX_STEPS = 6;
+
+/**
+ * The version that fixes one hole can still carry another, so a target has to
+ * clear every known vulnerability of the plugin, not only the ones found today.
+ */
+function plan(entry: PluginEntry, current: string, worst: Vuln, latest?: string) {
+  const known = new Set(entry.vulns.flatMap((v) => v.patched));
+  if (latest) known.add(latest);
+  const newer = [...known].filter((v) => compareVersions(v, current) > 0).sort(compareVersions);
+  const open = (v: string) => entry.vulns.filter((x) => affects(x, v)).length;
+  const at = newer.findIndex((v) => open(v) === 0);
+  const path = at < 0 ? newer : newer.slice(0, at + 1);
+
+  const first = newer.find((v) => !affects(worst, v));
+  const trap = first && open(first) > 0 ? { version: first, open: open(first) } : null;
+
+  const steps: Step[] = [{ version: current, open: open(current) }];
+  // Keep the steps where the number changes, the last one, and the trap: a new
+  // hole can replace a closed one, which leaves the number the same.
+  path.forEach((version, i) => {
+    const n = open(version);
+    if (i === path.length - 1 || version === trap?.version || n !== steps[steps.length - 1].open) {
+      steps.push({ version, open: n });
+    }
+  });
+  const spare = steps.length - MAX_STEPS;
+  const middle = steps.slice(1, -1).filter((s) => s.version !== trap?.version).slice(0, Math.max(0, spare));
+  const shown = steps.filter((s) => !middle.includes(s));
+  return { target: at < 0 ? null : newer[at], steps: shown, trap };
+}
+
+export function analyse(
+  input: InputItem,
+  slug: string | null,
+  entry: PluginEntry | null,
+  directory: DirectoryInfo,
+): Result {
+  const base: Result = {
+    verdict: "clear",
+    slug,
+    name: entry?.name || directory.name || input.name || input.slug || "Unknown plugin",
+    version: input.version,
+    vulns: [],
+    target: null,
+    steps: [],
+    trap: null,
+    latest: directory.latest ?? null,
+    lastUpdated: directory.lastUpdated ?? null,
+    directory: directory.status,
+    closedReason: directory.closedReason ?? null,
+  };
+
+  if (entry && !input.version) {
+    return { ...base, verdict: "needs-version", vulns: entry.vulns };
+  }
+  if (entry && input.version) {
+    const vulns = entry.vulns
+      .filter((v) => affects(v, input.version!))
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+    if (vulns.length) {
+      return { ...base, verdict: "vulnerable", vulns, ...plan(entry, input.version, vulns[0], directory.latest) };
+    }
+  }
+  if (directory.status === "closed") return { ...base, verdict: "closed" };
+  // Never call something clear when neither source has heard of it: it may be a
+  // typo, a premium plugin or custom code.
+  if (!entry && directory.status !== "listed") return { ...base, verdict: "unrecognised" };
+  return base;
+}
+
+const ORDER = { vulnerable: 0, closed: 1, "needs-version": 2, unrecognised: 3, clear: 4 };
+
+export function sortResults(results: Result[]): Result[] {
+  const worst = (r: Result) => r.vulns[0]?.score ?? 0;
+  return [...results].sort(
+    (a, b) => ORDER[a.verdict] - ORDER[b.verdict] || worst(b) - worst(a) || a.name.localeCompare(b.name),
+  );
+}

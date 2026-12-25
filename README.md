@@ -1,0 +1,59 @@
+# PHPatch Safe Version
+
+Finds the WordPress plugin update that closes **every** known vulnerability, not just the first one.
+
+The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Safe Version tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
+
+## Run it
+
+Needs Node.js 22.12 or later.
+
+```bash
+npm ci
+npm run dev
+```
+
+Without an API key it uses invented sample plugins, and says so on every page. For real data, make a free key in your Wordfence account under Integrations, then:
+
+```bash
+WORDFENCE_API_KEY=... npm run dev
+```
+
+`npm test` runs the tests. With PHP installed, they also compare the version logic with PHP's own `version_compare` on 40,000 pairs.
+
+## Deploy to AWS Amplify
+
+Needs the latest AWS CLI v2, signed in (`aws login`).
+
+```bash
+aws amplifygen3 app list                                   # checks your sign-in
+aws amplifygen3 create --name phpatch-safe-version         # keeps the amplify.jsonc here
+printf %s "$WORDFENCE_API_KEY" | aws amplifygen3 var set WORDFENCE_API_KEY --secret -e preview -e production
+aws amplifygen3 deploy                                     # prints the preview URL
+aws amplifygen3 deploy -e production                       # after checking the preview
+```
+
+To refresh the data daily, connect the repository with `aws amplifygen3 app edit --git . --git-branch main`. Then turn on the schedule in `.github/workflows/refresh.yml`, which triggers a rebuild each day. If the feed can't be fetched, the build fails and the last good version stays live.
+
+## How it works
+
+1. **Build:** `scripts/build-index.ts` turns the Wordfence Intelligence feed into 256 small files, so a check reads a few kilobytes instead of the whole feed.
+2. **Check:** `/api/check` reads the list (plain lines, WP-CLI output or Site Health info), matches each version, and asks WordPress.org whether the plugin is still listed.
+3. **Answer:** a plugin that neither source knows is reported as "not found", never as clear.
+
+The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
+
+## Limits
+
+- It knows published vulnerabilities only. "Nothing known" isn't proof that a plugin is safe.
+- Plugins only, not themes or WordPress itself. Up to 200 at a time.
+
+## Related work
+
+PHPatch published `wpchecker`, a prototype command-line tool, in October 2026. It reads plugin versions from a live site and looks them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and it answers a different question: which update is actually safe to land on.
+
+## Data and licence
+
+Code: MIT. Vulnerability data: Wordfence Intelligence, © Defiant Inc., under its [terms](https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/), which allow display and redistribution when the copyright line and licence are kept. CVE, © The MITRE Corporation. The app links every record and shows its notice.
+
+Not affiliated with or endorsed by WordPress, Wordfence or AWS.

@@ -1,0 +1,9 @@
+node_modules/
+/.next/
+/.amplify/
+/data/index/
+.env*
+.secrets/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

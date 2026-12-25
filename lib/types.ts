@@ -1,0 +1,76 @@
+import type { Range } from "./version.ts";
+
+export interface Vuln {
+  id: string;
+  title: string;
+  ranges: Range[];
+  patched: string[];
+  severity: "Critical" | "High" | "Medium" | "Low" | "None" | "Unrated";
+  score: number | null;
+  cve: string | null;
+  link: string;
+  published: string | null;
+  informational: boolean;
+  /** Positions in IndexMeta.notices: copyright lines that must be shown with the record. */
+  notices: number[];
+}
+
+export interface PluginEntry {
+  name: string;
+  vulns: Vuln[];
+}
+
+export type Shard = Record<string, PluginEntry>;
+
+export interface IndexMeta {
+  mode: "live" | "sample";
+  builtAt: string;
+  plugins: number;
+  records: number;
+  notices: { notice: string; license: string; url: string }[];
+}
+
+export interface DirectoryInfo {
+  status: "listed" | "closed" | "missing" | "unavailable";
+  name?: string;
+  latest?: string;
+  lastUpdated?: string;
+  closedReason?: string;
+}
+
+export interface InputItem {
+  slug: string | null;
+  name: string | null;
+  version: string | null;
+}
+
+export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "clear";
+
+/** One step on the way from the installed version to the target. */
+export interface Step {
+  version: string;
+  open: number;
+}
+
+export interface Result {
+  verdict: Verdict;
+  slug: string | null;
+  name: string;
+  version: string | null;
+  vulns: Vuln[];
+  /** Lowest version with no known vulnerability, or null when there is none. */
+  target: string | null;
+  steps: Step[];
+  /** The update that closes the worst hole but still leaves others open. */
+  trap: Step | null;
+  latest: string | null;
+  lastUpdated: string | null;
+  directory: DirectoryInfo["status"];
+  closedReason: string | null;
+}
+
+export interface Report {
+  results: Result[];
+  meta: IndexMeta;
+  checkedAt: string;
+}

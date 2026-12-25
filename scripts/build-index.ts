@@ -1,0 +1,51 @@
+/**
+ * Compiles the Wordfence Intelligence feed into data/index/.
+ * With WORDFENCE_API_KEY: live data, and any failure fails the build, so the
+ * previous deployment stays up instead of one with missing data.
+ * Without it: invented sample plugins, and the site says so on every page.
+ */
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { compileFeed } from "../lib/compile.ts";
+import type { IndexMeta } from "../lib/types.ts";
+
+const FEED = "https://www.wordfence.com/api/intelligence/v3/vulnerabilities/production";
+const OUT = new URL("../data/index/", import.meta.url);
+const key = process.env.WORDFENCE_API_KEY?.trim();
+
+async function live() {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(FEED, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(300_000),
+    });
+    if (res.ok) return res.json();
+    if (attempt === 3 || (res.status !== 429 && res.status < 500)) {
+      throw new Error(`Wordfence feed answered ${res.status}. Check WORDFENCE_API_KEY and the usage limit.`);
+    }
+    await new Promise((r) => setTimeout(r, attempt * 30_000));
+  }
+}
+
+const feed = key
+  ? await live()
+  : JSON.parse(await readFile(new URL("../tests/fixtures/sample-feed.json", import.meta.url), "utf8"));
+const built = compileFeed(feed as Record<string, unknown>);
+if (key && built.plugins < 1000) throw new Error(`Feed holds only ${built.plugins} plugins; refusing to publish it.`);
+
+const meta: IndexMeta = {
+  mode: key ? "live" : "sample",
+  builtAt: new Date().toISOString(),
+  plugins: built.plugins,
+  records: built.records,
+  notices: built.notices,
+};
+await rm(OUT, { recursive: true, force: true });
+await mkdir(OUT, { recursive: true });
+const write = (name: string, data: unknown) => writeFile(new URL(name, OUT), JSON.stringify(data));
+for (let i = 0; i < 256; i++) {
+  const id = i.toString(16).padStart(2, "0");
+  await write(`${id}.json`, built.shards.get(id) ?? {});
+}
+await write("names.json", built.names);
+await write("meta.json", meta);
+console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries.`);

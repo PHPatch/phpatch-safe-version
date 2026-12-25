@@ -1,0 +1,389 @@
+{
+ "00000000-0000-4000-8000-000000000001": {
+  "id": "00000000-0000-4000-8000-000000000001",
+  "title": "Sample Forms <= 5.1.0 - Unauthenticated File Upload",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Forms",
+    "slug": "sample-forms",
+    "affected_versions": {
+     "*-5.1.0": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "5.1.0",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "5.1.1"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/1"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 9.8,
+   "rating": "Critical"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-02 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000002": {
+  "id": "00000000-0000-4000-8000-000000000002",
+  "title": "Sample Forms <= 5.1.4 - Authenticated (Subscriber+) SQL Injection",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Forms",
+    "slug": "sample-forms",
+    "affected_versions": {
+     "*-5.1.4": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "5.1.4",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "5.1.5"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/2"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 8.8,
+   "rating": "High"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-03 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000003": {
+  "id": "00000000-0000-4000-8000-000000000003",
+  "title": "Sample Forms 5.1.1 - 5.2.2 - Missing Authorization",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Forms",
+    "slug": "sample-forms",
+    "affected_versions": {
+     "5.1.1-5.2.2": {
+      "from_version": "5.1.1",
+      "from_inclusive": true,
+      "to_version": "5.2.2",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "5.2.3"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/3"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 5.3,
+   "rating": "Medium"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-04 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000004": {
+  "id": "00000000-0000-4000-8000-000000000004",
+  "title": "Sample Gallery <= 2.9 - Stored Cross-Site Scripting",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Gallery",
+    "slug": "sample-gallery",
+    "affected_versions": {
+     "*-2.9": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "2.9",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "2.10"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/4"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 6.4,
+   "rating": "Medium"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-05 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000005": {
+  "id": "00000000-0000-4000-8000-000000000005",
+  "title": "Sample Backup (All Versions) - Sensitive Data Exposure",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Backup",
+    "slug": "sample-backup",
+    "affected_versions": {
+     "*-*": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "*",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/5"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 7.5,
+   "rating": "High"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-06 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000006": {
+  "id": "00000000-0000-4000-8000-000000000006",
+  "title": "Sample Shop < 8.0.3 and 8.1 < 8.1.2 - Price Manipulation",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample Shop",
+    "slug": "sample-shop",
+    "affected_versions": {
+     "*-8.0.3": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "8.0.3",
+      "to_inclusive": false
+     },
+     "8.1-8.1.2": {
+      "from_version": "8.1",
+      "from_inclusive": true,
+      "to_version": "8.1.2",
+      "to_inclusive": false
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "8.0.3",
+     "8.1.2"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/6"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 7.1,
+   "rating": "High"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-07 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000007": {
+  "id": "00000000-0000-4000-8000-000000000007",
+  "title": "Sample SEO 3.0-beta1 - 3.0-RC2 - Cross-Site Request Forgery",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Sample SEO",
+    "slug": "sample-seo",
+    "affected_versions": {
+     "3.0-beta1-3.0-RC2": {
+      "from_version": "3.0-beta1",
+      "from_inclusive": true,
+      "to_version": "3.0-RC2",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "3.0"
+    ],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/7"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 4.3,
+   "rating": "Medium"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-08 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ },
+ "00000000-0000-4000-8000-000000000008": {
+  "id": "00000000-0000-4000-8000-000000000008",
+  "title": "A theme, which must be ignored",
+  "software": [
+   {
+    "type": "theme",
+    "name": "A Theme With The Same Slug",
+    "slug": "sample-forms",
+    "affected_versions": {
+     "*-*": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "*",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": ""
+   }
+  ],
+  "informational": false,
+  "description": "",
+  "references": [
+   "https://example.com/sample/8"
+  ],
+  "cwe": null,
+  "cvss": {
+   "vector": "",
+   "score": 9.9,
+   "rating": "Critical"
+  },
+  "cve": null,
+  "cve_link": null,
+  "researchers": [],
+  "published": "2026-11-09 00:00:00",
+  "updated": null,
+  "copyrights": {
+   "message": "",
+   "sample": {
+    "notice": "SAMPLE NOTICE: invented record, no copyright holder",
+    "license": "Sample data made for this repository. It describes no real plugin.",
+    "license_url": "https://example.com/sample-licence"
+   }
+  }
+ }
+}

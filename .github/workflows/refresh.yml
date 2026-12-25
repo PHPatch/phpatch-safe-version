@@ -1,0 +1,24 @@
+# The vulnerability index is compiled at build time, so a daily commit to main
+# makes Amplify rebuild with fresh data. Needs the repo connected to the app:
+#   aws amplifygen3 app edit --git . --git-branch main
+name: Refresh vulnerability data
+on:
+  # Turn on once the repo is connected to Amplify:
+  # schedule:
+  #   - cron: "17 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p data
+          date -u +%FT%TZ > data/refreshed.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/refreshed.txt
+          git commit -m "Refresh vulnerability data"
+          git push
