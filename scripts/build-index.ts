@@ -6,11 +6,12 @@
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { compileFeed } from "../lib/compile.ts";
+import { cleanKey } from "../lib/key.ts";
 import type { IndexMeta } from "../lib/types.ts";
 
 const FEED = "https://www.wordfence.com/api/intelligence/v3/vulnerabilities/production";
 const OUT = new URL("../data/index/", import.meta.url);
-const key = process.env.WORDFENCE_API_KEY?.trim();
+const key = cleanKey(process.env.WORDFENCE_API_KEY);
 
 async function live() {
   for (let attempt = 1; ; attempt++) {
