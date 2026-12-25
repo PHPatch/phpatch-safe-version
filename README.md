@@ -35,6 +35,8 @@ aws amplifygen3 deploy -e production                       # after checking the 
 
 To refresh the data daily, connect the repository with `aws amplifygen3 app edit --git . --git-branch main`. Then turn on the schedule in `.github/workflows/refresh.yml`, which triggers a rebuild each day. If the feed can't be fetched, the build fails and the last good version stays live.
 
+Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
+
 ## How it works
 
 1. **Build:** `scripts/build-index.ts` turns the Wordfence Intelligence feed into 256 small files, so a check reads a few kilobytes instead of the whole feed.

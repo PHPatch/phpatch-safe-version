@@ -20,8 +20,13 @@ async function live() {
       signal: AbortSignal.timeout(300_000),
     });
     if (res.ok) return res.json();
-    if (attempt === 3 || (res.status !== 429 && res.status < 500)) {
-      throw new Error(`Wordfence feed answered ${res.status}. Check WORDFENCE_API_KEY and the usage limit.`);
+    // Never retry a 429: Wordfence allows about one download per 30 minutes, and
+    // asking again can get the key suspended.
+    if (res.status === 429) {
+      throw new Error("Wordfence's download limit is reached (429). Wait at least 30 minutes before building again.");
+    }
+    if (attempt === 3 || res.status < 500) {
+      throw new Error(`Wordfence feed answered ${res.status}. Check WORDFENCE_API_KEY.`);
     }
     await new Promise((r) => setTimeout(r, attempt * 30_000));
   }
