@@ -36,8 +36,9 @@ export async function check(items: InputItem[], fetcher: typeof fetch = fetch): 
         directory = await ask(slug);
       }
       const extra = await looseVulns(slug, [entry?.name, directory.name, input.name], directory.name);
-      const had = new Set(entry?.vulns.map((v) => v.id));
-      const fresh = extra.filter((v) => !had.has(v.id));
+      // The same hole has another id in Wordfence's feed, so compare CVE numbers.
+      const had = new Set(entry?.vulns.flatMap((v) => v.cve ?? []));
+      const fresh = extra.filter((v) => !v.cve || !had.has(v.cve));
       const all = fresh.length
         ? { name: entry?.name ?? directory.name ?? name ?? slug, vulns: [...(entry?.vulns ?? []), ...fresh] }
         : entry;
