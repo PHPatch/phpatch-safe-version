@@ -68,6 +68,10 @@ Site Health shows display names, not slugs, and an obscure plugin can carry a po
 
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
+### Use it from another site
+
+`POST /api/check` with `{"list": "wp-rocket 3.24.1"}` answers any website, with no key. Show the notices in `meta.notices` next to the records, as the data's terms ask.
+
 ### Report for a client
 
 "Report for a client" turns the result into a page an agency can print, save as a PDF or copy into an email. It counts the known holes today, after each plugin's fix for its worst hole, and after the versions the app names. It is made in the browser, and the client's name is never sent.
