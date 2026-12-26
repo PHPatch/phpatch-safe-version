@@ -52,6 +52,8 @@ export async function lookup(slug: string, fetcher: typeof fetch = fetch): Promi
 /**
  * Site Health lists display names, not slugs. Accepts a match only when exactly
  * one directory plugin carries that name, so a lookalike is never reported on.
+ * A title with a tagline ("Foo Forms – Contact Form Builder") counts only when
+ * the slug is that same name too ("foo-forms").
  */
 export async function findSlug(name: string, fetcher: typeof fetch = fetch): Promise<string | null> {
   const q = new URLSearchParams({
@@ -68,10 +70,13 @@ export async function findSlug(name: string, fetcher: typeof fetch = fetch): Pro
     });
     const d = await res.json();
     const want = normaliseName(name);
-    const hits = (Array.isArray(d?.plugins) ? d.plugins : []).filter(
-      (p: { name?: string }) => normaliseName(decode(String(p?.name ?? ""))) === want,
-    );
-    return hits.length === 1 && /^[a-z0-9_-]+$/.test(hits[0].slug) ? hits[0].slug : null;
+    const all: { name?: string; slug?: string }[] = Array.isArray(d?.plugins) ? d.plugins : [];
+    const title = (p: { name?: string }) => decode(String(p?.name ?? ""));
+    const exact = all.filter((p) => normaliseName(title(p)) === want);
+    const hits = exact.length
+      ? exact
+      : all.filter((p) => p?.slug === want.replace(/ /g, "-") && normaliseName(title(p).split(/\s[–—|-]\s|:\s/)[0]) === want);
+    return hits.length === 1 && /^[a-z0-9_-]+$/.test(hits[0].slug ?? "") ? hits[0].slug! : null;
   } catch {
     return null;
   }

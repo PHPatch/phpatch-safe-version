@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseInput } from "../lib/parse.ts";
+import { ALIASES, aliasSlug } from "../lib/aliases.ts";
+import { normaliseName, parseInput } from "../lib/parse.ts";
 
 const brief = (t: string) => parseInput(t).map((i) => [i.slug ?? `name:${i.name}`, i.version]);
 
@@ -36,6 +37,41 @@ Akismet Anti-spam: version: 5.3, author: Automattic, Auto-updates disabled
 Forms: The Plugin: author: (undefined), version: 2.1
 ### wp-server ###
 server: version: 9`), [["name:Akismet Anti-spam", "5.3"], ["name:Forms: The Plugin", "2.1"]]);
+});
+
+test("several plugins on one line", () => {
+  assert.deepEqual(brief("akismet 5.3, woocommerce 8.0.0"), [["akismet", "5.3"], ["woocommerce", "8.0.0"]]);
+  assert.deepEqual(brief("woocommerce, 9.1.0"), [["woocommerce", "9.1.0"]]);
+  assert.deepEqual(brief("Forms, Maps 1.2"), [["name:Forms, Maps", "1.2"]]);
+});
+
+test("names from Site Health map to the right plugin", () => {
+  const text = `### wp-plugins-active (17) ###
+
+Yoast SEO: version: 20.0, author: Team Yoast, Auto-updates disabled
+Elementor: version: 3.18.0, author: Elementor.com, Auto-updates disabled
+Jetpack: version: 12.0, author: Automattic
+WPForms Lite: version: 1.8, author: WPForms
+Wordfence Security: version: 7.0, author: Wordfence
+UpdraftPlus - Backup/Restore: version: 1.23, author: TeamUpdraft
+WP Mail SMTP: version: 3.0, author: WP Mail SMTP
+All in One SEO: version: 4.0, author: All in One SEO Team
+Rank Math SEO: version: 1.0, author: Rank Math SEO
+Ninja Forms: version: 3.6, author: Saturday Drive
+Advanced Custom Fields: version: 6.0, author: WP Engine
+Site Kit by Google: version: 1.9, author: Google
+Really Simple Security: version: 9.0, author: Really Simple Security
+Essential Addons for Elementor: version: 5.0, author: WPDeveloper
+Elementor Pro: version: 3.18.0, author: Elementor.com
+My Elementor Helper: version: 1.0, author: Someone
+### wp-server ###`;
+  assert.deepEqual(parseInput(text).map((i) => aliasSlug(i.name!)), [
+    "wordpress-seo", "elementor", "jetpack", "wpforms-lite", "wordfence", "updraftplus", "wp-mail-smtp",
+    "all-in-one-seo-pack", "seo-by-rank-math", "ninja-forms", "advanced-custom-fields", "google-site-kit",
+    "really-simple-ssl", "essential-addons-for-elementor-lite", "elementor-pro", null,
+  ]);
+  const all = Object.values(ALIASES).flat().map(normaliseName);
+  assert.equal(new Set(all).size, all.length, "a name must not point to two plugins");
 });
 
 test("junk does not throw", () => {

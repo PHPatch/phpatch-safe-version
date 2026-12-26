@@ -80,8 +80,14 @@ function fromSiteHealth(lines: string[]): InputItem[] | null {
   return out;
 }
 
+/** "akismet 5.3, woocommerce 8.0" is two plugins; "akismet, 5.3" is one. */
+function splitLine(line: string): string[] {
+  const parts = line.split(/[,;]/).map((p) => p.trim()).filter(Boolean);
+  return parts.length > 1 && parts.every((p) => /^[^\d\s].*[\s=:@]v?\d[\w.+-]*$/.test(p)) ? parts : [line];
+}
+
 function fromLines(lines: string[]): InputItem[] {
-  return lines.flatMap((raw) => {
+  return lines.flatMap(splitLine).flatMap((raw) => {
     const l = raw.trim().replace(/^[-*•]\s+/, "").replace(/[,;]+$/, "");
     if (!l || /^(#|\/\/|\+-)/.test(l)) return [];
     const m = /^(.*?)(?:\s*(?:==|[:=@,;|\t])\s*|\s+)(?:version:?\s*)?(v?\d[\w.+-]*)$/i.exec(l);
