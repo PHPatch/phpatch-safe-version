@@ -1,7 +1,7 @@
 import { aliasSlug } from "./aliases.ts";
 import { analyse, sortResults } from "./analyse.ts";
 import { findSlug, lookup } from "./directory.ts";
-import { getEntry, getMeta, slugForName } from "./store.ts";
+import { getEntry, getMeta, looseVulns, slugForName } from "./store.ts";
 import type { DirectoryInfo, InputItem, Report, Result } from "./types.ts";
 
 const PARALLEL = 20;
@@ -31,7 +31,13 @@ export async function check(items: InputItem[], fetcher: typeof fetch = fetch): 
         : late
           ? { status: "unavailable" }
           : await lookup(slug, fetcher);
-      results[i] = analyse(input, slug, entry, directory);
+      const extra = await looseVulns(slug, [entry?.name, directory.name, input.name], directory.name);
+      const had = new Set(entry?.vulns.map((v) => v.id));
+      const fresh = extra.filter((v) => !had.has(v.id));
+      const all = fresh.length
+        ? { name: entry?.name ?? directory.name ?? name ?? slug, vulns: [...(entry?.vulns ?? []), ...fresh] }
+        : entry;
+      results[i] = analyse(input, slug, all, directory);
     }
   }
   await Promise.all(Array.from({ length: Math.min(PARALLEL, items.length) }, worker));

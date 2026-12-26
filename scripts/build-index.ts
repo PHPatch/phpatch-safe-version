@@ -61,5 +61,6 @@ for (let i = 0; i < 256; i++) {
   await write(`${id}.json`, built.shards.get(id) ?? {});
 }
 await write("names.json", built.names);
+await write("loose.json", (built as { loose?: object }).loose ?? {});
 await write("meta.json", meta);
-console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries, ${added} of them only in the CVE List.`);
+console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries, ${added} of them only in the CVE List, ${Object.keys((built as { loose?: object }).loose ?? {}).length} more names to match on request.`);

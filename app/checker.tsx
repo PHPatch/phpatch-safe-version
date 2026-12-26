@@ -38,18 +38,19 @@ export function Checker({ meta }: { meta: Meta }) {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ list: text }),
-      });
+      // Plugin lists hold no HTML, and a firewall may reject a request that does.
+      const body = JSON.stringify({ list: text.replace(/<[^>]*>/g, " ") });
+      const send = () =>
+        fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(12_000) });
+      // The first request after a quiet spell can be slow or get lost, so try once more.
+      const res = await send().catch(send);
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) throw new Error(data?.error ?? "The check did not finish. Try again in a minute.");
       setReport(data);
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
       setReport(null);
-      setError(e instanceof TypeError ? "Could not reach the server. Check your connection and try again." : (e as Error).message);
+      setError(e instanceof TypeError || e instanceof DOMException ? "Could not reach the server. Check your connection and try again." : (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -106,10 +107,11 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
   const { results, meta } = report;
   const count = (v: Result["verdict"]) => results.filter((r) => r.verdict === v).length;
   const bad = count("vulnerable");
-  const unsure = count("needs-version") + count("unrecognised");
+  const unsure = count("needs-version") + count("unrecognised") + count("odd-version");
   const clear = results.filter((r) => r.verdict === "clear");
   const rest = results.filter((r) => r.verdict !== "clear");
-  const updates = results.filter((r) => r.target && r.slug);
+  const updates = results.filter((r) => r.target && r.slug && r.directory !== "missing");
+  const vendor = results.filter((r) => r.target && (!r.slug || r.directory === "missing"));
   const age = Math.floor((Date.parse(report.checkedAt) - Date.parse(dataDate(meta))) / 86_400_000);
   const summary = [
     `${plural(results.length, "plugin")} in your list`,
@@ -126,8 +128,13 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
       </h2>
       <p className="sum">{summary}. Data from {dayEastern(dataDate(meta))}.</p>
       {age >= 3 && <p className="error" role="status">This data is {age} days old. Newer vulnerabilities may be missing.</p>}
-      {updates.length > 0 && <Commands updates={updates} />}
-      <ul className="rows">{rest.map((r, i) => <Row key={i} r={r} meta={meta} />)}</ul>
+      {updates.length > 0 && <Commands key={report.checkedAt} updates={updates} />}
+      {vendor.length > 0 && (
+        <p className="vendor">
+          Not on WordPress.org, so update from the vendor: {vendor.map((r) => `${r.name} ${r.target}`).join(", ")}.
+        </p>
+      )}
+      <ul className="rows">{rest.map((r, i) => <Row key={`${report.checkedAt}-${i}`} r={r} meta={meta} />)}</ul>
       {bad > 0 && (
         <p className="offer">
           Plugins run on PHP, which needs updates too. <a href="https://phpatch.com">Scan your site’s PHP for free</a>
@@ -171,6 +178,10 @@ function advice(r: Result): React.ReactNode {
       return <>Removed from WordPress.org{r.closedReason ? ` (${r.closedReason.toLowerCase()})` : ""}. It won’t get updates, so plan to replace it.</>;
     case "needs-version":
       return <>Add its version. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
+    case "odd-version":
+      return r.latest
+        ? <>Check the version: {r.version} is newer than the latest release, {r.latest}</>
+        : <>Check the version: we couldn’t confirm that {r.version} exists</>;
     case "minor":
       return <>No significant vulnerability is known for this version</>;
     default:

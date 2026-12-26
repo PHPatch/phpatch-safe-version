@@ -30,7 +30,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
             {meta.mode === "live"
               ? "Vulnerability data comes from Wordfence Intelligence, © Defiant Inc., and CVE, © The MITRE Corporation. "
               : "The sample data was made up for this demo. "}
-            <a href="/licences">Data licences</a>
+            <a href="/licences">Data licences</a>{" "}
+            <a href="https://github.com/PHPatch/phpatch-safe-version">Source code</a>
           </p>
           <p>
             Independent tool by PHPatch. Not affiliated with or endorsed by WordPress, Wordfence or AWS.

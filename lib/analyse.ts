@@ -17,7 +17,7 @@ function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
   const path = at < 0 ? newer : newer.slice(0, at + 1);
 
   const first = newer.find((v) => !affects(worst, v));
-  const trap = first && open(first) > 0 ? { version: first, open: open(first) } : null;
+  const trap = at >= 0 && first && open(first) > 0 ? { version: first, open: open(first) } : null;
 
   const steps: Step[] = [{ version: current, open: open(current) }];
   // Keep the steps where the number changes, the last one, and the trap: a new
@@ -33,6 +33,15 @@ function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
   const middle = steps.slice(2, -1).filter((s) => s.version !== trap?.version).slice(0, Math.max(0, spare));
   const shown = steps.filter((s) => !middle.includes(s));
   return { target: at < 0 ? null : newer[at], steps: shown, trap };
+}
+
+/** A version nobody has released must not read as good news. */
+function beyondReleases(version: string, holes: Vuln[], directory: DirectoryInfo): boolean {
+  if (directory.latest) return compareVersions(version, directory.latest) > 0;
+  // Not listed, as with paid plugins: only a clearly impossible major version counts.
+  const major = (v: string) => Number(/^\d+/.exec(v)?.[0] ?? 0);
+  const top = Math.max(-1, ...holes.flatMap((v) => v.patched).map(major));
+  return directory.status === "missing" && top >= 0 && major(version) > top + 1;
 }
 
 export function analyse(
@@ -76,10 +85,11 @@ export function analyse(
   // Never call something clear when neither source has heard of it: it may be a
   // typo, a premium plugin or custom code.
   if (!entry && directory.status !== "listed") return { ...base, verdict: "unrecognised" };
+  if (input.version && beyondReleases(input.version, holes, directory)) return { ...base, verdict: "odd-version" };
   return base.notes.length ? { ...base, verdict: "minor" } : base;
 }
 
-const ORDER = { vulnerable: 0, closed: 1, "needs-version": 2, unrecognised: 3, minor: 4, clear: 5 };
+const ORDER = { vulnerable: 0, closed: 1, "needs-version": 2, "odd-version": 3, unrecognised: 4, minor: 5, clear: 6 };
 
 export function sortResults(results: Result[]): Result[] {
   const worst = (r: Result) => r.vulns[0]?.score ?? 0;

@@ -48,6 +48,8 @@ aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys fro
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 
+To update the CVE records by hand, clone [cvelistV5](https://github.com/CVEProject/cvelistV5) and run `npm run update-cves -- <that folder>`.
+
 ## How it works
 
 1. **Build:** `scripts/build-index.ts` turns the Wordfence Intelligence feed, plus recent records from the public CVE List, into 256 small files, so a check reads a few kilobytes instead of the whole feed.
@@ -56,7 +58,7 @@ Every live build downloads the Wordfence feed, which allows about one download p
 
 ### Why two sources
 
-Wordfence is the main source, but holes that other companies publish can take a week or more to reach it. In December 2026 its feed didn't have two WP Rocket holes yet, so with that feed alone the app called 3.24.2 safe when the answer was 3.24.4. `scripts/update-cves.ts` collects plugin records from the last 90 days of the CVE List into `data/cve-recent.json`. The build adds the ones Wordfence doesn't hold, matched by CVE number, so nothing is counted twice.
+Wordfence is the main source, but holes that other companies publish can take a week or more to reach it. In December 2026 its feed didn't have two WP Rocket holes yet, so with that feed alone the app called 3.24.2 safe when the answer was 3.24.4. `scripts/update-cves.ts` collects plugin records from the last 90 days of the CVE List into `data/cve-recent.json`. The build adds the ones Wordfence doesn't hold, matched by CVE number, so nothing is counted twice. About a third of the recent records give only a plugin name, no slug. Those are kept by name and compared with the plugin's WordPress.org title at check time, never dropped.
 
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 

@@ -1,6 +1,6 @@
 {
   "name": "phpatch-safe-version",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "index": "node --experimental-strip-types scripts/build-index.ts",
+    "update-cves": "node --experimental-strip-types scripts/update-cves.ts",
     "dev": "npm run index && next dev",
     "build": "npm run index && next build",
     "start": "next start",

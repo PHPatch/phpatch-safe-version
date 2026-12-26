@@ -1,6 +1,8 @@
-import type { IndexMeta, PluginEntry, Shard, Vuln } from "./types.ts";
+import type { IndexMeta, LooseVuln, PluginEntry, Shard, Vuln } from "./types.ts";
 import type { Range } from "./version.ts";
 import { compareVersions } from "./version.ts";
+import { aliasSlug } from "./aliases.ts";
+import { recordKey } from "./names.ts";
 import { normaliseName } from "./parse.ts";
 import { shardOf } from "./shard.ts";
 
@@ -16,6 +18,24 @@ export interface CveFile {
 const RATING: Record<string, Vuln["severity"]> = { CRITICAL: "Critical", HIGH: "High", MEDIUM: "Medium", LOW: "Low", NONE: "None" };
 const SLUG = /^[a-z0-9][a-z0-9_-]*$/;
 const any = (v: unknown) => (!v || v === "0" || v === "n/a" ? "*" : String(v));
+
+/** Some records put a whole rule, such as ">= 2.3.7, < 5.8.1", in the version field. */
+export function readRule(r: Range): { range: Range; fix: string | null } {
+  if (!/[<>]/.test(r.from)) return { range: r, fix: null };
+  const range: Range = { from: "*", fromInc: true, to: "*", toInc: true };
+  let fix: string | null = null;
+  for (const part of r.from.split(",")) {
+    const m = /^\s*(<=|>=|<|>)\s*v?(\d\S*)\s*$/.exec(part);
+    // A rule we can't read must not hide the hole, so it stays open-ended.
+    if (!m) continue;
+    if (m[1][0] === ">") Object.assign(range, { from: m[2], fromInc: m[1] === ">=" });
+    else {
+      Object.assign(range, { to: m[2], toInc: m[1] === "<=" });
+      if (m[1] === "<") fix = m[2];
+    }
+  }
+  return { range, fix };
+}
 
 function versions(a: any): { ranges: Range[]; patched: string[] } {
   const ranges: Range[] = [];
@@ -105,6 +125,8 @@ interface Built {
   notices: IndexMeta["notices"];
   plugins: number;
   records: number;
+  /** Recent records that name a plugin we couldn't tie to a slug, by that name. */
+  loose?: Record<string, LooseVuln[]>;
 }
 
 /**
@@ -118,19 +140,31 @@ export function addRecentCves(built: Built, file: CveFile): number {
 
   let notice = built.notices.findIndex((n) => n.notice === CVE_NOTICE.notice);
   let added = 0;
-  for (const { slug: given, name, ...rec } of file.records) {
-    if (rec.cve && held.has(rec.cve)) continue;
+  built.loose = {};
+  for (const { slug: given, name, ...raw } of file.records) {
+    if (raw.cve && held.has(raw.cve)) continue;
+    const rules = raw.ranges.map(readRule);
+    const fixes = rules.flatMap((r) => r.fix ?? []);
+    const rec = { ...raw, ranges: rules.map((r) => r.range), patched: [...new Set([...raw.patched, ...fixes])] };
     const key = normaliseName(name);
     const byName = Object.hasOwn(built.names, key) ? built.names[key] : [];
     // Some records give only a display name. Use it when exactly one plugin has it.
-    const slug = given ?? (byName.length === 1 ? byName[0] : null);
-    if (!slug) continue;
+    const slug = given ?? aliasSlug(name) ?? (byName.length === 1 ? byName[0] : null);
     if (notice < 0) notice = built.notices.push(CVE_NOTICE) - 1;
+    const vuln: Vuln = { ...rec, link: `https://www.cve.org/CVERecord?id=${rec.id}`, informational: false, notices: [notice] };
+    if (!slug) {
+      // Never drop a hole silently: keep it by name, to compare with the plugin's
+      // WordPress.org title when someone asks about it.
+      const loose = recordKey(name);
+      if (Object.hasOwn(built.loose, loose)) built.loose[loose].push({ ...vuln, shared: byName.length > 1 });
+      else built.loose[loose] = [{ ...vuln, shared: byName.length > 1 }];
+      continue;
+    }
     const id = shardOf(slug);
     const shard = built.shards.get(id) ?? {};
     const known = Object.hasOwn(shard, slug);
     const entry: PluginEntry = known ? shard[slug] : { name: name || slug, vulns: [] };
-    entry.vulns.push({ ...rec, link: `https://www.cve.org/CVERecord?id=${rec.id}`, informational: false, notices: [notice] });
+    entry.vulns.push(vuln);
     shard[slug] = entry;
     built.shards.set(id, shard);
     if (!known) {
