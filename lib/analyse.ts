@@ -38,10 +38,10 @@ function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
 /** A version nobody has released must not read as good news. */
 function beyondReleases(version: string, holes: Vuln[], directory: DirectoryInfo): boolean {
   if (directory.latest) return compareVersions(version, directory.latest) > 0;
-  // Not listed, as with paid plugins: only a clearly impossible major version counts.
+  // No listing to compare with, as with paid plugins: only a clearly impossible major version counts.
   const major = (v: string) => Number(/^\d+/.exec(v)?.[0] ?? 0);
   const top = Math.max(-1, ...holes.flatMap((v) => v.patched).map(major));
-  return directory.status === "missing" && top >= 0 && major(version) > top + 1;
+  return top >= 0 && major(version) > top + 1;
 }
 
 export function analyse(
