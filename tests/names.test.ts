@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { analyse } from "../lib/analyse.ts";
 import { compileFeed } from "../lib/compile.ts";
+import { merge } from "../lib/check.ts";
 import { addRecentCves, readRule } from "../lib/cve.ts";
 import type { CveFile } from "../lib/cve.ts";
 import { namesOf } from "../lib/names.ts";
@@ -45,6 +46,20 @@ test("a CVE that covers two plugins reaches both when Wordfence lists only one",
   for (const name of ["two factor authentication", "all in one security"])
     assert.ok(built.loose![name].some((v) => v.cve === "CVE-2026-111739"), name);
   assert.equal(built.shards.get(shardOf("another-plugin"))!["another-plugin"].vulns.length, 1);
+});
+
+test("when the sources disagree, the later fix counts", () => {
+  // Wordfence ended this hole at 5.4.0; the CVE record says it is open until 5.5.0.
+  const wordfence: Vuln = { id: "w", title: "2FA bypass", ranges: [{ from: "*", fromInc: true, to: "5.4.0", toInc: true }], patched: ["5.4.1"],
+    severity: "Medium", score: 4.3, cve: "CVE-2026-111739", link: "https://example.com", published: null, informational: false, notices: [] };
+  const other = (to: string, patched: string[]) => ({ ...wordfence, id: "c", ranges: [{ from: "*", fromInc: true, to, toInc: false }], patched, shared: false, compareOnly: true });
+  const answer = (extra: ReturnType<typeof other>[], version: string) =>
+    analyse({ slug: "a", name: null, version }, "a", merge({ name: "A", vulns: [wordfence] }, extra, "A"), { status: "listed", latest: "5.5.0" });
+  assert.equal(answer([other("5.5.0", ["5.5.0"])], "5.4.0").target, "5.5.0");
+  assert.equal(answer([other("5.5.0", ["5.5.0"])], "5.4.0").vulns.length, 1, "still one hole");
+  assert.equal(answer([other("5.5.0", ["5.5.0"])], "5.4.9").verdict, "vulnerable");
+  assert.equal(answer([other("*", [])], "5.4.9").verdict, "clear", "a record without an end changes nothing");
+  assert.equal(merge(null, [other("5.5.0", ["5.5.0"])], "B"), null, "and never spreads to another plugin");
 });
 
 test("a similar name is not the same plugin", () => {

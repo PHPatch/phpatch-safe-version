@@ -26,12 +26,12 @@ export async function getEntry(slug: string): Promise<PluginEntry | null> {
 }
 
 /** Recent holes whose record names this plugin without giving its slug. */
-export async function looseVulns(slug: string | null, titles: (string | null | undefined)[], current?: string): Promise<Vuln[]> {
+export async function looseVulns(slug: string | null, titles: (string | null | undefined)[], current?: string): Promise<LooseVuln[]> {
   const loose = await load<Record<string, LooseVuln[]>>("loose.json");
   const pick = (keys: Set<string>, shared: boolean) =>
     [...keys].flatMap((k) => (Object.hasOwn(loose, k) ? loose[k] : [])).filter((v) => shared || !v.shared);
   const found = [...pick(namesOf(slug, titles), false), ...pick(namesOf(null, [current]), true)];
-  return [...new Map(found.map(({ shared: _, ...v }) => [v.id, v])).values()];
+  return [...new Map(found.map((v) => [v.id, v])).values()];
 }
 
 /** Only answers when a display name belongs to exactly one plugin. */
