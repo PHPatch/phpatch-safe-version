@@ -15,6 +15,8 @@ const recorded = {
 const POPULAR = [
   { slug: "classic-editor", title: "Classic Editor" },
   { slug: "disable-comments", title: "Disable Comments – Remove Comments & Stop Spam [Multi-Site Support]" },
+  { slug: "disable-comments-rb", title: "Disable Comments" },
+  { slug: "swatches-pro", title: "Variation Swatches – For Shops" }, { slug: "variation-swatches", title: "Variation Swatches" },
   { slug: "sg-cachepress", title: "Speed Optimizer – The All-In-One Performance-Boosting Plugin" },
   { slug: "redirection", title: "Redirection" },
   { slug: "woocommerce-payments", title: "WooPayments: Integrated WooCommerce Payments" },
@@ -41,7 +43,8 @@ test("popular plugins are found by name, without asking anyone", async () => {
     ["Redirection", "redirection"], ["WooPayments", "woocommerce-payments"], ["WooCommerce Stripe Gateway", "woocommerce-gateway-stripe"],
     ["Converter for Media", "webp-converter-for-media"], ["Kadence Security Basic", "better-wp-security"], ["Ultimate Addons for Elementor (UAE)", "header-footer-elementor"]])
     assert.equal(await resolveName(name, full, down, () => false), slug, name);
-  assert.equal(full.popular["forms kit"], undefined, "two plugins share this one");
+  assert.equal(await resolveName("Forms Kit", full, down, yes), null, "two plugins share this one");
+  assert.equal(await resolveName("Variation Swatches", { ...full, recorded: { "variation swatches": ["variation-swatches"] } }, down, yes), null, "the most used one has another slug");
 });
 
 test("a lookalike in the vulnerability data doesn't answer for another plugin", async () => {

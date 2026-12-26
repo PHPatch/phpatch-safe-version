@@ -82,7 +82,7 @@ The list is used for the answer only. It isn't logged or stored. Plugin names ar
 
 ## Related work
 
-PHPatch published `wpchecker`, a prototype command-line tool, in October 2026. It reads plugin versions from a live site and looks them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and it answers a different question: which update is actually safe to land on.
+PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
 
 ## Data and licence
 

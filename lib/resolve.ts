@@ -24,7 +24,7 @@ export async function resolveName(name: string, tables: NameTables, fetcher: typ
   const alias = aliasSlug(name);
   if (!alias && AMBIGUOUS.has(key)) return null;
   const known = alias ?? own(tables.popular, key) ?? own(tables.popular, short);
-  if (known) return known;
+  if (known !== null) return known || null;
 
   const recorded = own(tables.recorded, key) ?? [];
   const same = key.replace(/ /g, "-");

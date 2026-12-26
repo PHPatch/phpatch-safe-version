@@ -2,28 +2,20 @@ import { normaliseName } from "./parse.ts";
 import { headOf, recordKey } from "./names.ts";
 
 /**
- * The most-used plugins on WordPress.org, by display name. An obscure plugin can
- * carry a popular one's exact name in the vulnerability data, so without this
- * list "Disable Comments" was read as a small lookalike.
+ * The most-used plugins on WordPress.org, by display name, from the most used down.
+ * "" marks a name that several of them share, when nothing shows which one is meant.
  */
 export function popularNames(plugins: { slug: string; title: string }[]): Record<string, string> {
-  const full = new Map<string, Set<string>>();
-  const head = new Map<string, Set<string>>();
-  const add = (m: Map<string, Set<string>>, k: string, slug: string) => k.length > 2 && m.set(k, (m.get(k) ?? new Set()).add(slug));
-  for (const { slug, title } of plugins) {
-    add(full, normaliseName(title), slug);
-    add(head, recordKey(headOf(title)), slug);
-  }
-  const out: Record<string, string> = {};
-  for (const m of [head, full])
-    for (const [name, slugs] of m) {
-      const same = name.replace(/ /g, "-");
-      // Two popular plugins with one name: only a matching slug can settle it.
-      const slug = slugs.size === 1 ? [...slugs][0] : slugs.has(same) ? same : null;
-      if (slug) out[name] = slug;
-      else delete out[name];
+  const names = new Map<string, string[]>();
+  for (const { slug, title } of plugins)
+    for (const name of new Set([normaliseName(title), recordKey(headOf(title))])) {
+      const slugs = names.get(name) ?? [];
+      if (name.length > 2 && !slugs.includes(slug)) names.set(name, [...slugs, slug]);
     }
-  return out;
+  // "Disable Comments" is the start of one title and all of another. The plugin with
+  // the matching slug has the name, but only when it is also the most used.
+  return Object.fromEntries([...names].map(([name, slugs]) =>
+    [name, slugs.length === 1 || slugs[0] === name.replace(/ /g, "-") ? slugs[0] : ""]));
 }
 
 const PAGES = 6;
