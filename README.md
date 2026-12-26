@@ -1,5 +1,9 @@
 # PHPatch Safe Version
 
+**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:36 demo](https://youtu.be/HpkE64IvhdI).
+
+![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
+
 Finds the WordPress plugin update that closes **every** known vulnerability, not just the first one.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Safe Version tests every candidate version against every record for that plugin, and shows how many holes are left at each step.

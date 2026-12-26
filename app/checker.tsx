@@ -122,7 +122,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
   return (
     <section className="results" aria-labelledby="results">
       <h2 id="results" ref={headingRef} tabIndex={-1}>
-        {bad ? `${plural(bad, "plugin")} with known vulnerabilities` : "No known vulnerabilities in the plugins we could check"}
+        {bad ? `${plural(bad, "plugin")} with known vulnerabilities` : unsure === results.length ? "None of these plugins could be checked" : "No known vulnerabilities in the plugins we could check"}
       </h2>
       <p className="sum">{summary}. Data from {dayEastern(dataDate(meta))}.</p>
       {age >= 3 && <p className="error" role="status">This data is {age} days old. Newer vulnerabilities may be missing.</p>}

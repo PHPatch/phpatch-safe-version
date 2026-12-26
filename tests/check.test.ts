@@ -124,4 +124,7 @@ test("reads the directory's three kinds of answer, and survives none", async () 
   assert.equal((await lookup("t4", (async () => { throw new Error("down"); }) as unknown as typeof fetch)).status, "unavailable");
   assert.equal(await findSlug("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "Foo Pro", slug: "foo-pro" }] })), "foo");
   assert.equal(await findSlug("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "foo", slug: "foo-2" }] })), null);
+  // A tagline is fine when the slug agrees; a lookalike with another slug is not.
+  assert.equal(await findSlug("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Contact Form Builder", slug: "foo-forms" }] })), "foo-forms");
+  assert.equal(await findSlug("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Addons", slug: "addons-for-foo-forms" }] })), null);
 });

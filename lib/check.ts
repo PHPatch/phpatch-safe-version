@@ -1,3 +1,4 @@
+import { aliasSlug } from "./aliases.ts";
 import { analyse, sortResults } from "./analyse.ts";
 import { findSlug, lookup } from "./directory.ts";
 import { getEntry, getMeta, slugForName } from "./store.ts";
@@ -19,6 +20,7 @@ export async function check(items: InputItem[], fetcher: typeof fetch = fetch): 
       const name = input.name ?? "";
       const slug =
         input.slug ??
+        aliasSlug(name) ??
         (await slugForName(name)) ??
         (Date.now() - started > DIRECTORY_BUDGET ? null : await findSlug(name, fetcher));
       const entry = slug ? await getEntry(slug) : null;
