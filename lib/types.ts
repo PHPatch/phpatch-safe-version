@@ -25,6 +25,8 @@ export type Shard = Record<string, PluginEntry>;
 export interface IndexMeta {
   mode: "live" | "sample";
   builtAt: string;
+  /** Time of the newest record in the CVE List copy, or null for sample data. */
+  cveAsOf: string | null;
   plugins: number;
   records: number;
   notices: { notice: string; license: string; url: string }[];

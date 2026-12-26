@@ -6,6 +6,8 @@
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { compileFeed } from "../lib/compile.ts";
+import { addRecentCves } from "../lib/cve.ts";
+import type { CveFile } from "../lib/cve.ts";
 import { cleanKey } from "../lib/key.ts";
 import type { IndexMeta } from "../lib/types.ts";
 
@@ -38,9 +40,15 @@ const feed = key
 const built = compileFeed(feed as Record<string, unknown>);
 if (key && built.plugins < 1000) throw new Error(`Feed holds only ${built.plugins} plugins; refusing to publish it.`);
 
+const cves: CveFile | null = key
+  ? JSON.parse(await readFile(new URL("../data/cve-recent.json", import.meta.url), "utf8"))
+  : null;
+const added = cves ? addRecentCves(built, cves) : 0;
+
 const meta: IndexMeta = {
   mode: key ? "live" : "sample",
   builtAt: new Date().toISOString(),
+  cveAsOf: cves?.asOf ?? null,
   plugins: built.plugins,
   records: built.records,
   notices: built.notices,
@@ -54,4 +62,4 @@ for (let i = 0; i < 256; i++) {
 }
 await write("names.json", built.names);
 await write("meta.json", meta);
-console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries.`);
+console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries, ${added} of them only in the CVE List.`);

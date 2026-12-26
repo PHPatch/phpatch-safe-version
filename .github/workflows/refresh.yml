@@ -14,11 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: |
-          mkdir -p data
-          date -u +%FT%TZ > data/refreshed.txt
+          git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/CVEProject/cvelistV5 "$RUNNER_TEMP/list"
+          git -C "$RUNNER_TEMP/list" sparse-checkout set "cves/$(date -u +%Y)" "cves/$(date -u -d '1 year ago' +%Y)"
+          git -C "$RUNNER_TEMP/list" checkout -q
+          node --experimental-strip-types scripts/update-cves.ts "$RUNNER_TEMP/list"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/refreshed.txt
+          git add data/cve-recent.json
           git commit -m "Refresh vulnerability data"
           git push

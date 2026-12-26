@@ -33,15 +33,19 @@ aws amplifygen3 deploy                                     # prints the preview 
 aws amplifygen3 deploy -e production                       # after checking the preview
 ```
 
-To refresh the data daily, connect the repository with `aws amplifygen3 app edit --git . --git-branch main`. Then turn on the schedule in `.github/workflows/refresh.yml`, which triggers a rebuild each day. If the feed can't be fetched, the build fails and the last good version stays live.
+To refresh the data daily, connect the repository with `aws amplifygen3 app edit --git . --git-branch main`. Then turn on the schedule in `.github/workflows/refresh.yml`, which updates the CVE records and triggers a rebuild each day. If the feed can't be fetched, the build fails and the last good version stays live.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 
 ## How it works
 
-1. **Build:** `scripts/build-index.ts` turns the Wordfence Intelligence feed into 256 small files, so a check reads a few kilobytes instead of the whole feed.
+1. **Build:** `scripts/build-index.ts` turns the Wordfence Intelligence feed, plus recent records from the public CVE List, into 256 small files, so a check reads a few kilobytes instead of the whole feed.
 2. **Check:** `/api/check` reads the list (plain lines, WP-CLI output or Site Health info), matches each version, and asks WordPress.org whether the plugin is still listed.
-3. **Answer:** a plugin that neither source knows is reported as "not found", never as clear.
+3. **Answer:** a plugin that no source knows is reported as "not found", never as clear.
+
+### Why two sources
+
+Wordfence is the main source, but holes that other companies publish can take a week or more to reach it. In December 2026 its feed didn't have two WP Rocket holes yet, so with that feed alone the app called 3.24.2 safe when the answer was 3.24.4. `scripts/update-cves.ts` collects plugin records from the last 90 days of the CVE List into `data/cve-recent.json`. The build adds the ones Wordfence doesn't hold, matched by CVE number, so nothing is counted twice.
 
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
@@ -49,6 +53,7 @@ The list is used for the answer only. It isn't logged or stored. Plugin names ar
 
 - It suggests the lowest version named in the vulnerability records or listed as latest on WordPress.org. An unnamed version in between may also be safe.
 - Records that Wordfence marks informational are shown as notes. They don't change the advice.
+- CVE records without a plugin slug are matched by name, and skipped when the name isn't an exact match for one plugin.
 - It knows published vulnerabilities only. "Nothing known" isn't proof that a plugin is safe.
 - Plugins only, not themes or WordPress itself. Up to 200 at a time.
 

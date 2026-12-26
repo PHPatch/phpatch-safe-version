@@ -5,7 +5,7 @@ export default async function Page() {
   const meta = await getMeta();
   return (
     <main>
-      <Checker meta={{ mode: meta.mode, builtAt: meta.builtAt, plugins: meta.plugins }} />
+      <Checker meta={{ mode: meta.mode, builtAt: meta.builtAt, cveAsOf: meta.cveAsOf, plugins: meta.plugins }} />
     </main>
   );
 }

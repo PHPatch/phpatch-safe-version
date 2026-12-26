@@ -19,8 +19,12 @@ const COMMAND = "wp plugin list --fields=name,status,version --format=csv";
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const dayEastern = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+/** The data is only as fresh as its older source. */
+const dataDate = (m: Pick<IndexMeta, "builtAt" | "cveAsOf">) => (m.cveAsOf && m.cveAsOf < m.builtAt ? m.cveAsOf : m.builtAt);
 
-type Meta = Pick<IndexMeta, "mode" | "builtAt" | "plugins">;
+type Meta = Pick<IndexMeta, "mode" | "builtAt" | "cveAsOf" | "plugins">;
 
 export function Checker({ meta }: { meta: Meta }) {
   const [list, setList] = useState("");
@@ -58,7 +62,7 @@ export function Checker({ meta }: { meta: Meta }) {
           <h1>The first update isn’t always the safe one</h1>
           <p>
             An update can fix one security hole and leave another open. Paste your WordPress plugins to find
-            the version of each that closes every known one.
+            the version of each that closes every one on record.
           </p>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); run(list); }}>
@@ -90,8 +94,8 @@ export function Checker({ meta }: { meta: Meta }) {
       {!report && <Story />}
       {!report && (
         <p className="data">
-          Checked against {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
-          from {day(meta.builtAt)}.
+          Checked against two sources, Wordfence and the CVE List: {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
+          from {dayEastern(dataDate(meta))}.
         </p>
       )}
     </>
@@ -106,7 +110,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
   const clear = results.filter((r) => r.verdict === "clear");
   const rest = results.filter((r) => r.verdict !== "clear");
   const updates = results.filter((r) => r.target && r.slug);
-  const age = Math.floor((Date.parse(report.checkedAt) - Date.parse(meta.builtAt)) / 86_400_000);
+  const age = Math.floor((Date.parse(report.checkedAt) - Date.parse(dataDate(meta))) / 86_400_000);
   const summary = [
     `${plural(results.length, "plugin")} in your list`,
     count("closed") && `${count("closed")} removed from WordPress.org`,
@@ -120,7 +124,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
       <h2 id="results" ref={headingRef} tabIndex={-1}>
         {bad ? `${plural(bad, "plugin")} with known vulnerabilities` : "No known vulnerabilities in the plugins we could check"}
       </h2>
-      <p className="sum">{summary}. Data from {day(meta.builtAt)}.</p>
+      <p className="sum">{summary}. Data from {dayEastern(dataDate(meta))}.</p>
       {age >= 3 && <p className="error" role="status">This data is {age} days old. Newer vulnerabilities may be missing.</p>}
       {updates.length > 0 && <Commands updates={updates} />}
       <ul className="rows">{rest.map((r, i) => <Row key={i} r={r} meta={meta} />)}</ul>
