@@ -90,6 +90,9 @@ function fromLines(lines: string[]): InputItem[] {
   return lines.flatMap(splitLine).flatMap((raw) => {
     const l = raw.trim().replace(/^[-*•]\s+/, "").replace(/[,;]+$/, "");
     if (!l || /^(#|\/\/|\+-)/.test(l)) return [];
+    // "wp-rocket latest" names a plugin but no usable version, so ask for the version.
+    const noVersion = /^([a-z0-9]+(?:-[a-z0-9]+)+)\s+(?!v?\d)\S+$/.exec(l);
+    if (noVersion) return item(noVersion[1], null) ?? [];
     const m = /^(.*?)(?:\s*(?:==|[:=@,;|\t])\s*|\s+)(?:version:?\s*)?(v?\d[\w.+-]*)$/i.exec(l);
     return (m && m[1].trim() ? item(m[1], m[2]) : item(l, null)) ?? [];
   });

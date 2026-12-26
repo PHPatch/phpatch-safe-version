@@ -50,6 +50,21 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .commands pre { background: var(--wash); padding: 0.9rem 1rem; margin-block: 0.6rem 0.8rem; overflow-x: auto; white-space: pre; }
 .commands [role="status"] { margin-left: 0.8rem; color: var(--action); font-weight: 600; }
 
+.client { margin-top: 0.3rem; }
+.setup label { display: block; font-weight: 650; margin-block: 0.4rem; }
+.setup input { font: inherit; width: 100%; max-width: 26rem; min-height: 2.9rem; padding: 0.4rem 0.8rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); }
+.soft { color: var(--soft); font-size: 0.95rem; }
+.sheet { max-width: 44rem; margin-top: 1rem; padding: 1.2rem 1.3rem; border: 1px solid var(--line); }
+.sheet h3 { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+.sheet table { width: 100%; border-collapse: collapse; margin-block: 1.1rem; }
+.sheet caption { text-align: left; font-weight: 650; padding-bottom: 0.3rem; }
+.sheet th, .sheet td { text-align: left; font-weight: 400; border-top: 1px solid var(--line); padding-block: 0.45rem; }
+.sheet td { text-align: right; font-weight: 750; font-size: 1.15rem; padding-left: 1rem; }
+.sheet .best th, .sheet .best td { color: var(--action); font-weight: 750; }
+.sheet li { padding-block: 0.45rem; overflow-wrap: anywhere; }
+.sheet li strong { display: block; }
+.sheet > p { margin-top: 0.6rem; }
+
 .rows { margin-top: 1.4rem; }
 .row { display: grid; gap: 0.7rem; border-top: 1px solid var(--line); padding-block: 1.4rem; }
 .row h3 { font-size: 1.2rem; line-height: 1.25; overflow-wrap: anywhere; }
@@ -73,6 +88,7 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .vulns li { padding-block: 0.5rem; }
 .vulns p { color: var(--soft); font-size: 0.95rem; }
 .vulns .notice { font-size: 0.82rem; }
+.vendor { color: var(--soft); margin-top: 0.6rem; }
 .trap { margin-top: 0.45rem; max-width: 36rem; }
 .offer { border-top: 1px solid var(--line); padding-block: 1.2rem; }
 .story { display: grid; gap: 1.2rem; border-top: 1px solid var(--line); padding-block: 2rem 2.4rem; }
@@ -97,10 +113,18 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 
 @media (max-width: 30rem) {
   .stairs small { display: block; line-height: 1.2; }
-  .stairs .v { min-height: 3rem; }
+  .stairs .v { min-height: 3rem; font-size: 0.85rem; }
+  .stairs .n { font-size: 0.8rem; }
 }
 @media (min-width: 54rem) {
   .ask { grid-template-columns: 5fr 6fr; gap: 4rem; padding-block: 3.5rem 3rem; }
   .row { grid-template-columns: 4fr 8fr; gap: 2rem; }
   .story { grid-template-columns: 5fr 6fr; gap: 4rem; }
+}
+
+@media print {
+  .top, .foot, .ask, .sample, .setup, .actions, .rows, .commands, .vendor, .offer, .clear, .sum, .results > h2, .client > summary { display: none; }
+  .results { border: 0; padding: 0; }
+  .sheet { border: 0; padding: 0; max-width: none; }
+  .sheet li { break-inside: avoid; }
 }

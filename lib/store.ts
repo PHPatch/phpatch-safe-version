@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { IndexMeta, PluginEntry, Shard } from "./types.ts";
+import { namesOf } from "./names.ts";
+import type { IndexMeta, LooseVuln, PluginEntry, Shard, Vuln } from "./types.ts";
 import { normaliseName } from "./parse.ts";
 import { shardOf } from "./shard.ts";
 
@@ -22,6 +23,15 @@ export const getMeta = () => load<IndexMeta>("meta.json");
 export async function getEntry(slug: string): Promise<PluginEntry | null> {
   const shard = await load<Shard>(`${shardOf(slug)}.json`);
   return Object.hasOwn(shard, slug) ? shard[slug] : null;
+}
+
+/** Recent holes whose record names this plugin without giving its slug. */
+export async function looseVulns(slug: string | null, titles: (string | null | undefined)[], current?: string): Promise<Vuln[]> {
+  const loose = await load<Record<string, LooseVuln[]>>("loose.json");
+  const pick = (keys: Set<string>, shared: boolean) =>
+    [...keys].flatMap((k) => (Object.hasOwn(loose, k) ? loose[k] : [])).filter((v) => shared || !v.shared);
+  const found = [...pick(namesOf(slug, titles), false), ...pick(namesOf(null, [current]), true)];
+  return [...new Map(found.map(({ shared: _, ...v }) => [v.id, v])).values()];
 }
 
 /** Only answers when a display name belongs to exactly one plugin. */

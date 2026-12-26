@@ -15,6 +15,9 @@ export interface Vuln {
   notices: number[];
 }
 
+/** shared: several plugins use this name, so only a current WordPress.org title can settle it. */
+export type LooseVuln = Vuln & { shared: boolean };
+
 export interface PluginEntry {
   name: string;
   vulns: Vuln[];
@@ -46,7 +49,7 @@ export interface InputItem {
   version: string | null;
 }
 
-export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "minor" | "clear";
+export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "odd-version" | "minor" | "clear";
 
 /** One step on the way from the installed version to the target. */
 export interface Step {
