@@ -296,7 +296,7 @@ function Story() {
       <div>
         <Stairs steps={STORY} first="" />
         <p className="notice">
-          Published records as of December 25, 2026:{" "}
+          From the published records:{" "}
           {STORY_CVES.map((id, i) => (
             <span key={id}>{i > 0 && ", "}<a href={`https://www.cve.org/CVERecord?id=${id}`} target="_blank" rel="noreferrer">{id}</a></span>
           ))}
