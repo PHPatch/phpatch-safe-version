@@ -1,8 +1,14 @@
 import { check } from "../../../lib/check.ts";
 import { MAX_CHARS, MAX_PLUGINS, parseInput } from "../../../lib/parse.ts";
 
+// Anyone may call this from their own site: it holds no accounts, cookies or secrets.
+const OPEN = { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" };
+
+export const OPTIONS = () =>
+  new Response(null, { status: 204, headers: { ...OPEN, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" } });
+
 const fail = (status: number, error: string) =>
-  Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+  Response.json({ error }, { status, headers: OPEN });
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -22,7 +28,7 @@ export async function POST(req: Request) {
     return fail(422, `That is ${items.length} plugins. Check up to ${MAX_PLUGINS} at a time.`);
   try {
     // The list is used for this answer only. It is never logged or stored.
-    return Response.json(await check(items), { headers: { "Cache-Control": "no-store" } });
+    return Response.json(await check(items), { headers: OPEN });
   } catch (e) {
     console.error("check failed:", e instanceof Error ? e.message : "unknown error");
     return fail(500, "The check did not finish. Try again in a minute.");

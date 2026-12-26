@@ -68,6 +68,10 @@ Site Health shows display names, not slugs, and an obscure plugin can carry a po
 
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
+### Use it from another site
+
+`POST /api/check` with `{"list": "wp-rocket 3.24.1"}` answers any website, with no key. Show the notices in `meta.notices` next to the records, as the data's terms ask.
+
 ### Report for a client
 
 "Report for a client" turns the result into a page an agency can print, save as a PDF or copy into an email. It counts the known holes today, after each plugin's fix for its worst hole, and after the versions the app names. It is made in the browser, and the client's name is never sent.
@@ -82,7 +86,7 @@ The list is used for the answer only. It isn't logged or stored. Plugin names ar
 
 ## Related work
 
-PHPatch published `wpchecker`, a prototype command-line tool, in October 2026. It reads plugin versions from a live site and looks them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and it answers a different question: which update is actually safe to land on.
+PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
 
 ## Data and licence
 

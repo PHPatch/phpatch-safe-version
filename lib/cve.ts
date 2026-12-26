@@ -165,7 +165,7 @@ export function addRecentCves(built: Built, file: CveFile, popular: Record<strin
     // Some records give only a display name. Tie it to a slug only when that is certain:
     // a lookalike in the feed can carry the same name.
     const same = key.replace(/ /g, "-");
-    const slug = given ?? aliasSlug(name) ?? (Object.hasOwn(popular, key) ? popular[key] : byName.includes(same) ? same : null);
+    const slug = given ?? aliasSlug(name) ?? (Object.hasOwn(popular, key) ? popular[key] || null : byName.includes(same) ? same : null);
     if (notice < 0) notice = built.notices.push(CVE_NOTICE) - 1;
     const vuln: Vuln = { ...rec, link: `https://www.cve.org/CVERecord?id=${rec.id}`, informational: false, notices: [notice] };
     if (!slug) {
