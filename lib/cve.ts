@@ -119,6 +119,16 @@ export const CVE_NOTICE = {
   url: "https://www.cve.org/Legal/TermsOfUse",
 };
 
+/**
+ * Two sources can give one hole different ranges. Count it once, and treat a
+ * version as affected when either source says so, which means the later fix.
+ * A CVE record without an end says nothing about the fix, so it changes nothing.
+ */
+export function widen(vuln: Vuln, other: Pick<Vuln, "ranges" | "patched">): Vuln {
+  if (!other.ranges.length || other.ranges.some((r) => r.to === "*")) return vuln;
+  return { ...vuln, ranges: [...vuln.ranges, ...other.ranges], patched: [...new Set([...vuln.patched, ...other.patched])] };
+}
+
 interface Built {
   shards: Map<string, Shard>;
   names: Record<string, string[]>;
@@ -145,7 +155,8 @@ export function addRecentCves(built: Built, file: CveFile): number {
   const plugins = new Map<string | null, number>();
   for (const r of file.records) plugins.set(r.cve, (plugins.get(r.cve) ?? 0) + 1);
   for (const { slug: given, name, ...raw } of file.records) {
-    if (raw.cve && held.has(raw.cve) && plugins.get(raw.cve) === 1) continue;
+    // Wordfence holds this hole, and it concerns one plugin: only compare the ranges.
+    const compareOnly = !!raw.cve && held.has(raw.cve) && plugins.get(raw.cve) === 1;
     const rules = raw.ranges.map(readRule);
     const fixes = rules.flatMap((r) => r.fix ?? []);
     const rec = { ...raw, ranges: rules.map((r) => r.range), patched: [...new Set([...raw.patched, ...fixes])] };
@@ -159,14 +170,20 @@ export function addRecentCves(built: Built, file: CveFile): number {
       // Never drop a hole silently: keep it by name, to compare with the plugin's
       // WordPress.org title when someone asks about it.
       const loose = recordKey(name);
-      if (Object.hasOwn(built.loose, loose)) built.loose[loose].push({ ...vuln, shared: byName.length > 1 });
-      else built.loose[loose] = [{ ...vuln, shared: byName.length > 1 }];
+      const kept: LooseVuln = { ...vuln, shared: byName.length > 1, ...(compareOnly && { compareOnly }) };
+      if (Object.hasOwn(built.loose, loose)) built.loose[loose].push(kept);
+      else built.loose[loose] = [kept];
       continue;
     }
     const id = shardOf(slug);
     const shard = built.shards.get(id) ?? {};
     const known = Object.hasOwn(shard, slug);
-    if (known && rec.cve && shard[slug].vulns.some((v) => v.cve === rec.cve)) continue;
+    const same = known && rec.cve ? shard[slug].vulns.findIndex((v) => v.cve === rec.cve) : -1;
+    if (same >= 0) {
+      shard[slug].vulns[same] = widen(shard[slug].vulns[same], vuln);
+      continue;
+    }
+    if (compareOnly && !given) continue;
     const entry: PluginEntry = known ? shard[slug] : { name: name || slug, vulns: [] };
     entry.vulns.push(vuln);
     shard[slug] = entry;

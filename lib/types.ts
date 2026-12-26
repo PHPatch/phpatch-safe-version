@@ -15,8 +15,11 @@ export interface Vuln {
   notices: number[];
 }
 
-/** shared: several plugins use this name, so only a current WordPress.org title can settle it. */
-export type LooseVuln = Vuln & { shared: boolean };
+/**
+ * compareOnly: Wordfence holds this hole already, so only the ranges are compared.
+ * shared: several plugins use this name, so only a current WordPress.org title can settle it.
+ */
+export type LooseVuln = Vuln & { shared: boolean; compareOnly?: boolean };
 
 export interface PluginEntry {
   name: string;
