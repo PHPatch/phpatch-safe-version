@@ -143,7 +143,7 @@ interface Built {
  * Wordfence can take weeks to add a hole that another company published. This adds
  * recent CVE records it doesn't hold yet. Where it does, its own record wins.
  */
-export function addRecentCves(built: Built, file: CveFile): number {
+export function addRecentCves(built: Built, file: CveFile, popular: Record<string, string> = {}): number {
   const held = new Set<string>();
   for (const shard of built.shards.values())
     for (const entry of Object.values(shard)) for (const v of entry.vulns) if (v.cve) held.add(v.cve);
@@ -162,8 +162,10 @@ export function addRecentCves(built: Built, file: CveFile): number {
     const rec = { ...raw, ranges: rules.map((r) => r.range), patched: [...new Set([...raw.patched, ...fixes])] };
     const key = normaliseName(name);
     const byName = Object.hasOwn(built.names, key) ? built.names[key] : [];
-    // Some records give only a display name. Use it when exactly one plugin has it.
-    const slug = given ?? aliasSlug(name) ?? (byName.length === 1 ? byName[0] : null);
+    // Some records give only a display name. Tie it to a slug only when that is certain:
+    // a lookalike in the feed can carry the same name.
+    const same = key.replace(/ /g, "-");
+    const slug = given ?? aliasSlug(name) ?? (Object.hasOwn(popular, key) ? popular[key] : byName.includes(same) ? same : null);
     if (notice < 0) notice = built.notices.push(CVE_NOTICE) - 1;
     const vuln: Vuln = { ...rec, link: `https://www.cve.org/CVERecord?id=${rec.id}`, informational: false, notices: [notice] };
     if (!slug) {
@@ -178,9 +180,9 @@ export function addRecentCves(built: Built, file: CveFile): number {
     const id = shardOf(slug);
     const shard = built.shards.get(id) ?? {};
     const known = Object.hasOwn(shard, slug);
-    const same = known && rec.cve ? shard[slug].vulns.findIndex((v) => v.cve === rec.cve) : -1;
-    if (same >= 0) {
-      shard[slug].vulns[same] = widen(shard[slug].vulns[same], vuln);
+    const at = known && rec.cve ? shard[slug].vulns.findIndex((v) => v.cve === rec.cve) : -1;
+    if (at >= 0) {
+      shard[slug].vulns[at] = widen(shard[slug].vulns[at], vuln);
       continue;
     }
     if (compareOnly && !given) continue;

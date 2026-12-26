@@ -7,7 +7,8 @@ const SLUG = /^[a-z0-9][a-z0-9_-]{0,199}$/i;
 const VERSION = /^v?\d[\w.+-]{0,60}$/i;
 
 export const normaliseName = (s: string) =>
-  s.toLowerCase().replace(/&amp;/g, "&").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // "Classic Editor +" and "Classic Editor" are two different plugins.
+  s.toLowerCase().replace(/&amp;/g, "&").replace(/\+\s*$/, " plus").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 const cleanVersion = (s: unknown): string | null => {
   const v = String(s ?? "").trim();

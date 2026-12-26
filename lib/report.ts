@@ -17,6 +17,13 @@ export function totals(results: Result[]) {
   };
 }
 
+const UNSURE = ["needs-version", "odd-version", "unrecognised"];
+/** "0 left" is only true for the plugins we could check. */
+export function uncounted(results: Result[]): string {
+  const n = results.filter((r) => UNSURE.includes(r.verdict)).length;
+  return n ? `, not counting ${n} we couldn’t check` : "";
+}
+
 const holes = (n: number) => `${n} known security ${n === 1 ? "hole" : "holes"}`;
 
 /** What a client needs to read: what is wrong, what to do, and what we couldn't check. */
@@ -34,7 +41,7 @@ export function actions(r: Result): string {
     case "odd-version":
       return "Not checked: its version doesn’t match a known release.";
     case "unrecognised":
-      return "Not checked: no public record of this plugin. Ask its author.";
+      return "Not checked: we couldn’t tell which plugin this is, or it has no public record.";
     case "minor":
       return "Only low-impact notes are known for this version.";
     default:
@@ -45,7 +52,7 @@ export function actions(r: Result): string {
 export function reportText(results: Result[], site: string, date: string): string {
   const t = totals(results);
   const need = results.filter((r) => r.verdict === "vulnerable" || r.verdict === "closed");
-  const unsure = results.filter((r) => ["needs-version", "odd-version", "unrecognised"].includes(r.verdict));
+  const unsure = results.filter((r) => UNSURE.includes(r.verdict));
   const fine = results.length - need.length - unsure.length;
   const line = (r: Result) => `- ${r.name}${r.version ? ` ${r.version}` : ""}: ${actions(r)}`;
   return [
@@ -53,7 +60,7 @@ export function reportText(results: Result[], site: string, date: string): strin
     `Vulnerability data from ${date}`,
     "",
     t.now
-      ? `${results.length} plugins checked. ${holes(t.now)} in ${t.plugins} of them. After the updates below: ${t.target}.`
+      ? `${results.length} plugins checked. ${holes(t.now)} in ${t.plugins} of them. After the updates below: ${t.target}${uncounted(results)}.`
       : `${results.length} plugins checked. No known security holes in the ones we could check.`,
     ...(need.length ? ["", "What to do", ...need.map(line)] : []),
     ...(unsure.length ? ["", "Not checked", ...unsure.map(line)] : []),

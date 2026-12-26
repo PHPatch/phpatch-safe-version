@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { namesOf } from "./names.ts";
-import type { IndexMeta, LooseVuln, PluginEntry, Shard, Vuln } from "./types.ts";
-import { normaliseName } from "./parse.ts";
+import type { IndexMeta, LooseVuln, PluginEntry, Shard } from "./types.ts";
+import type { NameTables } from "./resolve.ts";
 import { shardOf } from "./shard.ts";
 
 const DIR = path.join(process.cwd(), "data", "index");
@@ -34,10 +34,7 @@ export async function looseVulns(slug: string | null, titles: (string | null | u
   return [...new Map(found.map((v) => [v.id, v])).values()];
 }
 
-/** Only answers when a display name belongs to exactly one plugin. */
-export async function slugForName(name: string): Promise<string | null> {
-  const names = await load<Record<string, string[]>>("names.json");
-  const key = normaliseName(name);
-  const hit = Object.hasOwn(names, key) ? names[key] : [];
-  return hit.length === 1 ? hit[0] : null;
-}
+export const getTables = async (): Promise<NameTables> => ({
+  popular: await load<Record<string, string>>("popular.json"),
+  recorded: await load<Record<string, string[]>>("names.json"),
+});

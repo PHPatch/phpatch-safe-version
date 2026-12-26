@@ -76,7 +76,8 @@ export function compileFeed(feed: Record<string, any>) {
       slugs.add(slug);
       records++;
       const n = normaliseName(e.name);
-      if (n) names.set(n, (names.get(n) ?? new Set()).add(slug));
+      // "unknown-cve-…" is a placeholder in the feed, not a plugin anyone can install.
+      if (n && !slug.startsWith("unknown-")) names.set(n, (names.get(n) ?? new Set()).add(slug));
     }
   }
   return {

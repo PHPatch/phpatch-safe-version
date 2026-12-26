@@ -85,6 +85,8 @@ export function analyse(
   // Never call something clear when neither source has heard of it: it may be a
   // typo, a premium plugin or custom code.
   if (!entry && directory.status !== "listed") return { ...base, verdict: "unrecognised" };
+  // A record that merely shares the name can show a hole, but can't rule one out.
+  if (!slug) return { ...base, verdict: "unrecognised" };
   if (input.version && beyondReleases(input.version, holes, directory)) return { ...base, verdict: "odd-version" };
   return base.notes.length ? { ...base, verdict: "minor" } : base;
 }

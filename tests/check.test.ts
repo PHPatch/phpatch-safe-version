@@ -116,15 +116,17 @@ test("a record without ranges counts as affecting every version", () => {
   assert.equal(analyse({ slug: "p", name: null, version: "9" }, "p", b.shards.get(shardOf("p"))!.p, { status: "listed" }).verdict, "vulnerable");
 });
 
+const slugOf = async (n: string, f: typeof fetch) => (await findSlug(n, f)).slug;
 const reply = (d: unknown) => (async () => new Response(JSON.stringify(d))) as unknown as typeof fetch;
 test("reads the directory's three kinds of answer, and survives none", async () => {
   assert.equal((await lookup("t1", reply({ name: "A &#8211; B", version: "5.7.2", last_updated: "2026-12-08 11:33am GMT" }))).name, "A – B");
   assert.deepEqual(await lookup("t2", reply({ error: "closed", name: "Display Widgets", closed: true, reason_text: "Security Issue" })), { status: "closed", name: "Display Widgets", closedReason: "Security Issue" });
   assert.equal((await lookup("t3", reply({ error: "Plugin not found." }))).status, "missing");
   assert.equal((await lookup("t4", (async () => { throw new Error("down"); }) as unknown as typeof fetch)).status, "unavailable");
-  assert.equal(await findSlug("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "Foo Pro", slug: "foo-pro" }] })), "foo");
-  assert.equal(await findSlug("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "foo", slug: "foo-2" }] })), null);
+  assert.equal(await slugOf("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "Foo Pro", slug: "foo-pro" }] })), "foo");
+  assert.equal(await slugOf("Foo", reply({ plugins: [{ name: "Foo", slug: "foo" }, { name: "foo", slug: "foo-2" }] })), null);
+  assert.equal((await findSlug("Foo", reply({ error: "busy" }))).status, "unavailable");
   // A tagline is fine when the slug agrees; a lookalike with another slug is not.
-  assert.equal(await findSlug("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Contact Form Builder", slug: "foo-forms" }] })), "foo-forms");
-  assert.equal(await findSlug("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Addons", slug: "addons-for-foo-forms" }] })), null);
+  assert.equal(await slugOf("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Contact Form Builder", slug: "foo-forms" }] })), "foo-forms");
+  assert.equal(await slugOf("Foo Forms", reply({ plugins: [{ name: "Foo Forms &#8211; Addons", slug: "addons-for-foo-forms" }] })), null);
 });
