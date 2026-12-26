@@ -45,6 +45,11 @@ test("several plugins on one line", () => {
   assert.deepEqual(brief("Forms, Maps 1.2"), [["name:Forms, Maps", "1.2"]]);
 });
 
+test("a slug with a word instead of a version still names the plugin", () => {
+  assert.deepEqual(brief("wp-rocket invalid"), [["wp-rocket", null]]);
+  assert.deepEqual(brief("seo-tool v2.0"), [["seo-tool", "2.0"]]);
+});
+
 test("names from Site Health map to the right plugin", () => {
   const text = `### wp-plugins-active (17) ###
 

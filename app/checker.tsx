@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { actions, isMajorJump, reportText, totals } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 
 const EXAMPLES = {
@@ -75,7 +76,7 @@ export function Checker({ meta }: { meta: Meta }) {
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(list); } }}
           />
           <div className="actions">
-            <button type="submit" className="primary" disabled={busy}>{busy ? "Checking…" : "Find safe versions"}</button>
+            <button type="submit" className="primary" disabled={busy}>{busy ? "Checking…" : "Check my plugins"}</button>
             <button type="button" disabled={busy} onClick={() => { setList(EXAMPLES[meta.mode]); run(EXAMPLES[meta.mode]); }}>
               Try an example
             </button>
@@ -129,6 +130,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
       <p className="sum">{summary}. Data from {dayEastern(dataDate(meta))}.</p>
       {age >= 3 && <p className="error" role="status">This data is {age} days old. Newer vulnerabilities may be missing.</p>}
       {updates.length > 0 && <Commands key={report.checkedAt} updates={updates} />}
+      <ClientReport key={`client-${report.checkedAt}`} results={results} date={dayEastern(dataDate(meta))} />
       {vendor.length > 0 && (
         <p className="vendor">
           Not on WordPress.org, so update from the vendor: {vendor.map((r) => `${r.name} ${r.target}`).join(", ")}.
@@ -150,6 +152,51 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
         </div>
       )}
     </section>
+  );
+}
+
+function ClientReport({ results, date }: { results: Result[]; date: string }) {
+  const [site, setSite] = useState("");
+  const [state, setState] = useState("");
+  const t = totals(results);
+  const need = results.filter((r) => r.verdict !== "clear" && r.verdict !== "minor");
+  const quiet = results.length - need.length;
+  const copy = () =>
+    navigator.clipboard.writeText(reportText(results, site.trim(), date)).then(() => setState("Copied"), () => setState("Copying was blocked. Print it instead."));
+  return (
+    <details className="client">
+      <summary>Report for a client</summary>
+      <div className="setup">
+        <label htmlFor="site">Site or client name (optional)</label>
+        <input id="site" value={site} onChange={(e) => setSite(e.target.value)} maxLength={80} autoComplete="off" />
+        <p className="soft">The name stays in your browser.</p>
+      </div>
+      <article className="sheet">
+        <h3>Plugin security report{site.trim() && ` for ${site.trim()}`}</h3>
+        <p className="soft">{plural(results.length, "plugin")} in the list. Vulnerability data from {date}.</p>
+        {t.now > 0 && (
+          <table>
+            <caption>Known security holes on this site</caption>
+            <tbody>
+              <tr><th scope="row">Today</th><td>{t.now}</td></tr>
+              <tr><th scope="row">If each plugin stops at the fix for its worst hole</th><td>{t.firstFix}</td></tr>
+              <tr className="best"><th scope="row">After the updates below</th><td>{t.target}</td></tr>
+            </tbody>
+          </table>
+        )}
+        <ul>{need.map((r, i) => <li key={i}><strong>{r.name}{r.version && ` ${r.version}`}</strong> {actions(r)}</li>)}</ul>
+        {quiet > 0 && <p>Nothing significant is known for {need.length ? "the other " : ""}{plural(quiet, "plugin")}.</p>}
+        <p className="soft">
+          This covers published plugin vulnerabilities only. “Nothing known” isn’t proof that a plugin is safe.
+          Made with PHPatch Safe Version, phpatch-safe-version.amplify.app
+        </p>
+      </article>
+      <div className="actions">
+        <button type="button" onClick={copy}>Copy as text</button>
+        <button type="button" onClick={() => window.print()}>Print or save as PDF</button>
+        <span role="status">{state}</span>
+      </div>
+    </details>
   );
 }
 
@@ -205,6 +252,7 @@ function Row({ r, meta }: { r: Result; meta: IndexMeta }) {
             Don’t stop at {r.trap.version}. It fixes the worst hole but leaves {plural(r.trap.open, "other")} open.
           </p>
         )}
+        {isMajorJump(r) && <p className="trap">This is a major update, so test it on a copy of the site first.</p>}
         {r.steps.length > 1 && r.target && <Stairs steps={r.steps} />}
         {r.verdict === "vulnerable" && (
           <>

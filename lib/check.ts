@@ -18,19 +18,23 @@ export async function check(items: InputItem[], fetcher: typeof fetch = fetch): 
       const i = next++;
       const input = items[i];
       const name = input.name ?? "";
-      const slug =
+      let slug =
         input.slug ??
         aliasSlug(name) ??
         (await slugForName(name)) ??
         (Date.now() - started > DIRECTORY_BUDGET ? null : await findSlug(name, fetcher));
-      const entry = slug ? await getEntry(slug) : null;
       // The directory only adds detail, so a slow one must not hold up the answer.
-      const late = Date.now() - started > DIRECTORY_BUDGET;
-      const directory: DirectoryInfo = !slug
-        ? { status: "missing" }
-        : late
-          ? { status: "unavailable" }
-          : await lookup(slug, fetcher);
+      const ask = async (s: string | null): Promise<DirectoryInfo> =>
+        !s ? { status: "missing" } : Date.now() - started > DIRECTORY_BUDGET ? { status: "unavailable" } : lookup(s, fetcher);
+      let entry = slug ? await getEntry(slug) : null;
+      let directory = await ask(slug);
+      // "yoast-seo" is what people type, but the plugin's real slug is "wordpress-seo".
+      const other = input.slug && !entry && directory.status === "missing" ? aliasSlug(input.slug) : null;
+      if (other && other !== slug) {
+        slug = other;
+        entry = await getEntry(slug);
+        directory = await ask(slug);
+      }
       const extra = await looseVulns(slug, [entry?.name, directory.name, input.name], directory.name);
       const had = new Set(entry?.vulns.map((v) => v.id));
       const fresh = extra.filter((v) => !had.has(v.id));

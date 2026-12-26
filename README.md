@@ -62,6 +62,10 @@ Wordfence is the main source, but holes that other companies publish can take a 
 
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
+### Report for a client
+
+"Report for a client" turns the result into a page an agency can print, save as a PDF or copy into an email. It counts the known holes today, after each plugin's fix for its worst hole, and after the versions the app names. It is made in the browser, and the client's name is never sent.
+
 ## Limits
 
 - It suggests the lowest version named in the vulnerability records or listed as latest on WordPress.org. An unnamed version in between may also be safe.
