@@ -28,7 +28,7 @@ test("a major update is flagged", () => {
 test("the text report says what to do and what wasn't checked", () => {
   const t = reportText(site, "Example Bakery", "December 26, 2026");
   assert.match(t, /^Plugin security report for Example Bakery\n/);
-  assert.match(t, /6 known security holes in 3 of them\. After the updates below: 2\./);
+  assert.match(t, /6 known security holes in 3 of them\. After the updates below: 2, not counting 1 we couldn’t check\./);
   assert.match(t, /WP Rocket 3\.24\.1: 3 known security holes\. Update to 3\.24\.4 or later\. Version 3\.24\.2 isn’t enough: it still has 2\./);
   assert.match(t, /Old 1\.0: 2 known security holes\. No fixed version is known/);
   assert.match(t, /Not checked\n- Custom/);

@@ -13,8 +13,9 @@ const NAMES: Record<string, string[]> = {
   "all-in-one-seo-pack": ["All in One SEO", "All in One SEO Pack"],
   "all-in-one-wp-migration": ["All-in-One WP Migration"],
   "astra-sites": ["Starter Templates"],
-  "better-wp-security": ["Solid Security Basic", "iThemes Security"],
+  "better-wp-security": ["Kadence Security Basic", "Solid Security Basic", "iThemes Security"],
   "complianz-gdpr": ["Complianz | GDPR/CCPA Cookie Consent", "Complianz"],
+  "coming-soon": ["Coming Soon Page, Maintenance Mode & Landing Pages by SeedProd", "Website Builder by SeedProd", "SeedProd"],
   "cookie-law-info": ["CookieYes | GDPR Cookie Consent", "CookieYes"],
   duplicator: ["Duplicator"],
   elementor: ["Elementor"],
@@ -26,6 +27,7 @@ const NAMES: Record<string, string[]> = {
   give: ["GiveWP", "Give - Donation Plugin"],
   "google-analytics-for-wordpress": ["Google Analytics for WordPress by MonsterInsights", "MonsterInsights"],
   "google-site-kit": ["Site Kit by Google"],
+  "header-footer-elementor": ["Ultimate Addons for Elementor (UAE)", "Elementor Header & Footer Builder"],
   "insert-headers-and-footers": ["WPCode Lite"],
   jetpack: ["Jetpack"],
   js_composer: ["WPBakery Page Builder"],
@@ -37,12 +39,16 @@ const NAMES: Record<string, string[]> = {
   "really-simple-ssl": ["Really Simple Security", "Really Simple SSL"],
   revslider: ["Slider Revolution"],
   "royal-elementor-addons": ["Royal Elementor Addons"],
+  "sg-cachepress": ["Speed Optimizer", "SiteGround Optimizer"],
   "seo-by-rank-math": ["Rank Math SEO", "Rank Math"],
   "sucuri-scanner": ["Sucuri Security - Auditing, Malware Scanner and Hardening", "Sucuri Security"],
   tablepress: ["TablePress"],
   "ultimate-member": ["Ultimate Member"],
   updraftplus: ["UpdraftPlus - Backup/Restore", "UpdraftPlus"],
   wordfence: ["Wordfence Security", "Wordfence"],
+  "webp-converter-for-media": ["Converter for Media"],
+  "woocommerce-gateway-stripe": ["WooCommerce Stripe Gateway"],
+  "woocommerce-payments": ["WooPayments"],
   "wordpress-seo": ["Yoast SEO"],
   "wp-fastest-cache": ["WP Fastest Cache"],
   "wp-file-manager": ["WP File Manager"],
@@ -57,4 +63,6 @@ const BY_NAME = new Map(
 );
 
 export const aliasSlug = (name: string): string | null => BY_NAME.get(normaliseName(name)) ?? null;
+/** A free and a paid plugin both use these names, so only the slug can settle it. */
+export const AMBIGUOUS = new Set(["ultimate addons for elementor"]);
 export const ALIASES = NAMES;

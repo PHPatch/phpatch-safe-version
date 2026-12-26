@@ -1,12 +1,15 @@
 import { aliasSlug } from "./aliases.ts";
 import { analyse, sortResults } from "./analyse.ts";
-import { findSlug, lookup } from "./directory.ts";
-import { getEntry, getMeta, looseVulns, slugForName } from "./store.ts";
+import { lookup } from "./directory.ts";
+import { resolveName } from "./resolve.ts";
+import { getEntry, getMeta, getTables, looseVulns } from "./store.ts";
 import { widen } from "./cve.ts";
 import type { DirectoryInfo, InputItem, LooseVuln, PluginEntry, Report, Result } from "./types.ts";
 
 const PARALLEL = 20;
 const DIRECTORY_BUDGET = 2200;
+// Finding the right plugin matters more than speed, so names may take longer.
+const NAME_BUDGET = 8000;
 
 /** Adds the holes that only the CVE List holds, and widens those both sources hold. */
 export function merge(entry: PluginEntry | null, extra: LooseVuln[], name: string): PluginEntry | null {
@@ -23,6 +26,7 @@ export function merge(entry: PluginEntry | null, extra: LooseVuln[], name: strin
 
 export async function check(items: InputItem[], fetcher: typeof fetch = fetch): Promise<Report> {
   const meta = await getMeta();
+  const tables = await getTables();
   const started = Date.now();
   const results: Result[] = new Array(items.length);
   let next = 0;
@@ -34,9 +38,7 @@ export async function check(items: InputItem[], fetcher: typeof fetch = fetch): 
       const name = input.name ?? "";
       let slug =
         input.slug ??
-        aliasSlug(name) ??
-        (await slugForName(name)) ??
-        (Date.now() - started > DIRECTORY_BUDGET ? null : await findSlug(name, fetcher));
+        (await resolveName(name, tables, fetcher, () => Date.now() - started < NAME_BUDGET));
       // The directory only adds detail, so a slow one must not hold up the answer.
       const ask = async (s: string | null): Promise<DirectoryInfo> =>
         !s ? { status: "missing" } : Date.now() - started > DIRECTORY_BUDGET ? { status: "unavailable" } : lookup(s, fetcher);

@@ -1,12 +1,17 @@
 import type { DirectoryInfo } from "./types.ts";
+import { headOf } from "./names.ts";
 import { normaliseName } from "./parse.ts";
+import { decode } from "./popular.ts";
 
 const TTL = 60 * 60 * 1000;
 const TIMEOUT = 1500;
 const cache = new Map<string, { at: number; info: DirectoryInfo }>();
 
-const decode = (s: string) =>
-  s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, "&");
+/** The whole title, or the title without its tagline, is this name. */
+export const titleMatches = (title: string, name: string) =>
+  [title, headOf(title)].some((t) => normaliseName(t) === normaliseName(name));
+
+export type Found = { status: "found" | "none" | "several" | "unavailable"; slug: string | null };
 
 /** Asks the WordPress.org directory whether a plugin exists, is closed, and its latest version. */
 export async function lookup(slug: string, fetcher: typeof fetch = fetch): Promise<DirectoryInfo> {
@@ -55,7 +60,7 @@ export async function lookup(slug: string, fetcher: typeof fetch = fetch): Promi
  * A title with a tagline ("Foo Forms – Contact Form Builder") counts only when
  * the slug is that same name too ("foo-forms").
  */
-export async function findSlug(name: string, fetcher: typeof fetch = fetch): Promise<string | null> {
+export async function findSlug(name: string, fetcher: typeof fetch = fetch): Promise<Found> {
   const q = new URLSearchParams({
     action: "query_plugins",
     "request[search]": name,
@@ -70,14 +75,17 @@ export async function findSlug(name: string, fetcher: typeof fetch = fetch): Pro
     });
     const d = await res.json();
     const want = normaliseName(name);
-    const all: { name?: string; slug?: string }[] = Array.isArray(d?.plugins) ? d.plugins : [];
+    if (!Array.isArray(d?.plugins)) return { status: "unavailable", slug: null };
+    const all: { name?: string; slug?: string }[] = d.plugins;
     const title = (p: { name?: string }) => decode(String(p?.name ?? ""));
     const exact = all.filter((p) => normaliseName(title(p)) === want);
     const hits = exact.length
       ? exact
-      : all.filter((p) => p?.slug === want.replace(/ /g, "-") && normaliseName(title(p).split(/\s[–—|-]\s|:\s/)[0]) === want);
-    return hits.length === 1 && /^[a-z0-9_-]+$/.test(hits[0].slug ?? "") ? hits[0].slug! : null;
+      : all.filter((p) => p?.slug === want.replace(/ /g, "-") && titleMatches(title(p), name));
+    if (hits.length > 1) return { status: "several", slug: null };
+    const slug = hits[0]?.slug ?? "";
+    return /^[a-z0-9_-]+$/.test(slug) ? { status: "found", slug } : { status: "none", slug: null };
   } catch {
-    return null;
+    return { status: "unavailable", slug: null };
   }
 }

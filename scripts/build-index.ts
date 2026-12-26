@@ -9,6 +9,7 @@ import { compileFeed } from "../lib/compile.ts";
 import { addRecentCves } from "../lib/cve.ts";
 import type { CveFile } from "../lib/cve.ts";
 import { cleanKey } from "../lib/key.ts";
+import { fetchPopular, popularNames } from "../lib/popular.ts";
 import type { IndexMeta } from "../lib/types.ts";
 
 const FEED = "https://www.wordfence.com/api/intelligence/v3/vulnerabilities/production";
@@ -43,7 +44,17 @@ if (key && built.plugins < 1000) throw new Error(`Feed holds only ${built.plugin
 const cves: CveFile | null = key
   ? JSON.parse(await readFile(new URL("../data/cve-recent.json", import.meta.url), "utf8"))
   : null;
-const added = cves ? addRecentCves(built, cves) : 0;
+
+let popular: Record<string, string> = {};
+if (key) {
+  try {
+    popular = popularNames(await fetchPopular());
+  } catch (e) {
+    // Names are then checked one by one with WordPress.org, and doubtful ones aren't answered.
+    console.warn(`Could not get the list of popular plugins: ${e instanceof Error ? e.message : e}`);
+  }
+}
+const added = cves ? addRecentCves(built, cves, popular) : 0;
 
 const meta: IndexMeta = {
   mode: key ? "live" : "sample",
@@ -61,6 +72,7 @@ for (let i = 0; i < 256; i++) {
   await write(`${id}.json`, built.shards.get(id) ?? {});
 }
 await write("names.json", built.names);
+await write("popular.json", popular);
 await write("loose.json", (built as { loose?: object }).loose ?? {});
 await write("meta.json", meta);
-console.log(`Index: ${meta.mode} data, ${meta.plugins} plugins, ${meta.records} vulnerability entries, ${added} of them only in the CVE List, ${Object.keys((built as { loose?: object }).loose ?? {}).length} more names to match on request.`);
+console.log(`Index: ${meta.mode} data, ${Object.keys(popular).length} popular names, ${meta.plugins} plugins, ${meta.records} vulnerability entries, ${added} of them only in the CVE List, ${Object.keys((built as { loose?: object }).loose ?? {}).length} more names to match on request.`);

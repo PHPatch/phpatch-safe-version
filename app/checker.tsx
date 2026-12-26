@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { actions, isMajorJump, reportText, totals } from "../lib/report.ts";
+import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 
 const EXAMPLES = {
@@ -180,7 +180,7 @@ function ClientReport({ results, date }: { results: Result[]; date: string }) {
             <tbody>
               <tr><th scope="row">Today</th><td>{t.now}</td></tr>
               <tr><th scope="row">If each plugin stops at the fix for its worst hole</th><td>{t.firstFix}</td></tr>
-              <tr className="best"><th scope="row">After the updates below</th><td>{t.target}</td></tr>
+              <tr className="best"><th scope="row">After the updates below{uncounted(results)}</th><td>{t.target}</td></tr>
             </tbody>
           </table>
         )}
@@ -234,7 +234,7 @@ function advice(r: Result): React.ReactNode {
     default:
       return r.directory === "unavailable"
         ? <>Couldn’t check this one: WordPress.org didn’t answer. Try again shortly.</>
-        : <>Not found under this name. Check the spelling, or ask the author if it’s a paid or custom plugin.</>;
+        : <>We can’t tell which plugin this is. Enter its folder name from wp-content/plugins, such as classic-editor. If it’s a paid or custom plugin, ask its author.</>;
   }
 }
 

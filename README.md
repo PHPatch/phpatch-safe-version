@@ -60,6 +60,12 @@ To update the CVE records by hand, clone [cvelistV5](https://github.com/CVEProje
 
 Wordfence is the main source, but holes that other companies publish can take a week or more to reach it. In December 2026 its feed didn't have two WP Rocket holes yet, so with that feed alone the app called 3.24.2 safe when the answer was 3.24.4. `scripts/update-cves.ts` collects plugin records from the last 90 days of the CVE List into `data/cve-recent.json`. The build adds the ones Wordfence doesn't hold, matched by CVE number, so nothing is counted twice. When both hold a hole but give different fixes, the later fix counts. About a third of the recent records give only a plugin name, no slug. Those are kept by name and compared with the plugin's WordPress.org title at check time, never dropped.
 
+`npm run audit` asks the app about every one of those recent records and lists the answers that miss.
+
+### Which plugin is it?
+
+Site Health shows display names, not slugs, and an obscure plugin can carry a popular one's name. Each build fetches the names of WordPress.org's 1,200 most-used plugins. Any other name is checked with WordPress.org first. When it still isn't clear which plugin is meant, the app asks for the slug instead of guessing.
+
 The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
 ### Report for a client
