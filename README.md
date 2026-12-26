@@ -33,7 +33,14 @@ aws amplifygen3 deploy                                     # prints the preview 
 aws amplifygen3 deploy -e production                       # after checking the preview
 ```
 
-To refresh the data daily, connect the repository with `aws amplifygen3 app edit --git . --git-branch main`. Then turn on the schedule in `.github/workflows/refresh.yml`, which updates the CVE records and triggers a rebuild each day. If the feed can't be fetched, the build fails and the last good version stays live.
+To refresh the data daily, connect the repository so that production follows the `live` branch, and stop preview from building on every push:
+
+```bash
+aws amplifygen3 app edit --git . --git-branch live
+aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
+```
+
+`.github/workflows/refresh.yml` then updates the CVE records on `live` each morning, which triggers a rebuild. If the feed can't be fetched, the build fails and the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 

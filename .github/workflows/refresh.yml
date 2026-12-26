@@ -1,29 +1,36 @@
-# The vulnerability index is compiled at build time, so a daily commit to main
-# makes Amplify rebuild with fresh data. Needs the repo connected to the app:
-#   aws amplifygen3 app edit --git . --git-branch main
+# Production deploys from the "live" branch. Each morning this updates the CVE
+# records there, and the push makes Amplify rebuild with fresh Wordfence data too.
+# To release new code, merge main into live. Leave 30 minutes between builds:
+# Wordfence limits how often its feed can be downloaded.
 name: Refresh vulnerability data
 on:
-  # Turn on once the repo is connected to Amplify:
-  # schedule:
-  #   - cron: "17 9 * * *"
+  schedule:
+    - cron: "17 9 * * *" # 4:17 AM Eastern in winter
   workflow_dispatch:
 permissions:
   contents: write
+concurrency: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: live
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: |
+      - name: Collect recent plugin records from the CVE List
+        run: |
           git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/CVEProject/cvelistV5 "$RUNNER_TEMP/list"
           git -C "$RUNNER_TEMP/list" sparse-checkout set "cves/$(date -u +%Y)" "cves/$(date -u -d '1 year ago' +%Y)"
           git -C "$RUNNER_TEMP/list" checkout -q
           node --experimental-strip-types scripts/update-cves.ts "$RUNNER_TEMP/list"
+      - name: Commit and push to live
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/cve-recent.json
           git commit -m "Refresh vulnerability data"
-          git push
+          git push origin live
