@@ -44,7 +44,7 @@ aws amplifygen3 app edit --git . --git-branch live
 aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
 ```
 
-`.github/workflows/refresh.yml` then updates the CVE records on `live` each morning, which triggers a rebuild. If the feed can't be fetched, the build fails and the last good version stays live. To release new code, merge `main` into `live`.
+Then run `bash infra/daily-refresh.sh` in AWS CloudShell. It makes Amazon EventBridge Scheduler run a small AWS Lambda function at 4:17 AM Eastern every day, and the function starts a production build that collects fresh data. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 
