@@ -11,7 +11,7 @@
     "index": "node --experimental-strip-types scripts/build-index.ts",
     "update-cves": "node --experimental-strip-types scripts/update-cves.ts",
     "dev": "npm run index && next dev",
-    "build": "npm run index && next build",
+    "build": "node --experimental-strip-types scripts/refresh-cves.ts && npm run index && next build",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "tsc --noEmit"
