@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { analyse } from "../lib/analyse.ts";
+import { compileFeed } from "../lib/compile.ts";
 import { addRecentCves, readRule } from "../lib/cve.ts";
 import type { CveFile } from "../lib/cve.ts";
 import { namesOf } from "../lib/names.ts";
@@ -33,6 +34,18 @@ const CASES: [string, string, string, string, string][] = [
 ];
 for (const [slug, title, version, latest, want] of CASES)
   test(`${slug} ${version} needs ${want}`, () => assert.equal(ask(slug, title, version, latest).target, want));
+
+test("a CVE that covers two plugins reaches both when Wordfence lists only one", () => {
+  const built = compileFeed({ w: {
+    id: "w", title: "2FA bypass", cve: "CVE-2026-111739", cvss: { score: 7.5, rating: "High" }, references: [], informational: false, copyrights: {},
+    software: [{ type: "plugin", name: "Another Plugin", slug: "another-plugin", patched_versions: ["2.0"],
+      affected_versions: { x: { from_version: "*", from_inclusive: true, to_version: "2.0", to_inclusive: false } } }],
+  } }) as Parameters<typeof addRecentCves>[0];
+  addRecentCves(built, file);
+  for (const name of ["two factor authentication", "all in one security"])
+    assert.ok(built.loose![name].some((v) => v.cve === "CVE-2026-111739"), name);
+  assert.equal(built.shards.get(shardOf("another-plugin"))!["another-plugin"].vulns.length, 1);
+});
 
 test("a similar name is not the same plugin", () => {
   assert.equal(ask("wpcf7-redirect", "Redirection for Contact Form 7", "1.0", "4.0").vulns.some((v) => v.id === "CVE-2026-77330"), false);

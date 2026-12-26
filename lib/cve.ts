@@ -141,8 +141,11 @@ export function addRecentCves(built: Built, file: CveFile): number {
   let notice = built.notices.findIndex((n) => n.notice === CVE_NOTICE.notice);
   let added = 0;
   built.loose = {};
+  // One CVE can cover several plugins, while Wordfence may list it for only one of them.
+  const plugins = new Map<string | null, number>();
+  for (const r of file.records) plugins.set(r.cve, (plugins.get(r.cve) ?? 0) + 1);
   for (const { slug: given, name, ...raw } of file.records) {
-    if (raw.cve && held.has(raw.cve)) continue;
+    if (raw.cve && held.has(raw.cve) && plugins.get(raw.cve) === 1) continue;
     const rules = raw.ranges.map(readRule);
     const fixes = rules.flatMap((r) => r.fix ?? []);
     const rec = { ...raw, ranges: rules.map((r) => r.range), patched: [...new Set([...raw.patched, ...fixes])] };
@@ -163,6 +166,7 @@ export function addRecentCves(built: Built, file: CveFile): number {
     const id = shardOf(slug);
     const shard = built.shards.get(id) ?? {};
     const known = Object.hasOwn(shard, slug);
+    if (known && rec.cve && shard[slug].vulns.some((v) => v.cve === rec.cve)) continue;
     const entry: PluginEntry = known ? shard[slug] : { name: name || slug, vulns: [] };
     entry.vulns.push(vuln);
     shard[slug] = entry;
