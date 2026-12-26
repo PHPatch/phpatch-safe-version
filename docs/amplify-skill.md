@@ -19,4 +19,23 @@ What the skill decided in this project:
 | Security headers come from `next.config.ts` | `SKILL.md`, "Security Considerations" |
 | No database: the app keeps nothing about visitors | our choice |
 
-Contest proof still to add: a screenshot of the skill in use while deploying.
+## Check it yourself
+
+`npx skills list` in this repository, on December 26, 2026:
+
+```text
+Project Skills
+
+aws-amplify  modified  .claude/skills/aws-amplify
+  Agents: Claude Code  ·  Source: aws/agent-toolkit-for-aws
+```
+
+It says "modified" because we added the toolkit's `LICENSE` file to the folder. Every other file is identical to commit `554ab0a` of `aws/agent-toolkit-for-aws`, the version named in `skills-lock.json`. To compare:
+
+```bash
+git clone https://github.com/aws/agent-toolkit-for-aws /tmp/toolkit
+git -C /tmp/toolkit checkout 554ab0a7d67c5f12181c09873c1cf19afa3b270a
+diff -r /tmp/toolkit/skills/core-skills/aws-amplify .claude/skills/aws-amplify
+```
+
+The skill has been in the repository since its first commit (`136b155`), and the app was deployed with the commands it teaches: `aws amplifygen3 create`, `var set --secret`, `deploy` to preview, then `deploy -e production`.
