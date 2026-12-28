@@ -1,7 +1,6 @@
 {
   // AWS Amplify Gen 3. Written following the aws-amplify skill (see docs/amplify-skill.md).
-  // On this branch the name is a separate preview app, so a deploy can't touch the live one.
-  "name": "phpatch-lamplighter",
+  "name": "phpatch-safe-version",
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
