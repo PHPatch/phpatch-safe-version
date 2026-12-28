@@ -246,7 +246,7 @@ function Add({ onSaved }: { onSaved: () => void }) {
       <label htmlFor="name">Client or site name</label>
       <input id="name" required maxLength={80} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
       <label htmlFor="plugins">Plugins and the versions you stopped at, one per line</label>
-      <textarea id="plugins" required rows={5} spellCheck={false} autoCapitalize="off" placeholder="wp-rocket 3.24.2" value={list} onChange={(e) => setList(e.target.value)} />
+      <textarea id="plugins" required rows={5} spellCheck={false} autoCapitalize="off" placeholder="plugin-name 1.2.3" value={list} onChange={(e) => setList(e.target.value)} />
       <label htmlFor="since">When did you choose these versions?</label>
       <input id="since" type="date" max={today()} value={since} onChange={(e) => setSince(e.target.value || today())} />
       <p className="soft">Pick an earlier date to see what has come out since then.</p>
