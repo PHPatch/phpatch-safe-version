@@ -92,4 +92,4 @@ PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and ha
 
 Code: MIT. Vulnerability data: Wordfence Intelligence, © Defiant Inc., under its [terms](https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/), which allow display and redistribution when the copyright line and licence are kept. CVE, © The MITRE Corporation. The app links every record and shows its notice.
 
-Not affiliated with or endorsed by WordPress, Wordfence or AWS.
+Not affiliated with or endorsed by WordPress, Wordfence, WP Rocket or AWS.

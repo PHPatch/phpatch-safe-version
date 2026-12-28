@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/schibsted-grotesk";
 import "./globals.css";
 import { getMeta } from "../lib/store.ts";
+import pkg from "../package.json";
 
 export const metadata: Metadata = {
   title: "PHPatch Safe Version",
@@ -34,7 +35,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             <a href="https://github.com/PHPatch/phpatch-safe-version">Source code</a>
           </p>
           <p>
-            Independent tool by PHPatch. Not affiliated with or endorsed by WordPress, Wordfence or AWS.
+            Independent tool by PHPatch. Not affiliated with or endorsed by WordPress, Wordfence, WP Rocket or AWS. Version {pkg.version}.
           </p>
         </footer>
       </body>

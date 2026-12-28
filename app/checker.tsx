@@ -224,7 +224,7 @@ function advice(r: Result): React.ReactNode {
     case "closed":
       return <>Removed from WordPress.org{r.closedReason ? ` (${r.closedReason.toLowerCase()})` : ""}. It won’t get updates, so plan to replace it.</>;
     case "needs-version":
-      return <>Add its version. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
+      return <>Add its version as a number, such as 3.2.1. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
     case "odd-version":
       return r.latest
         ? <>Check the version: {r.version} is newer than the latest release, {r.latest}</>
