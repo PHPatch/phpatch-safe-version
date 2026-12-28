@@ -9,7 +9,7 @@
   },
   "backend": {
     "auth": {
-      "appName": "PHPatch Lamplighter",
+      "appName": "PHPatch Safe Stop",
       "emailAndPassword": { "enabled": true, "minPasswordLength": 10 }
     }
   }

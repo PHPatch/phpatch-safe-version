@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
+import { NAME } from "../lib/brand.ts";
 import { Replay } from "./replay.tsx";
 import { plural, Stairs } from "./stairs.tsx";
 
@@ -189,7 +190,7 @@ function ClientReport({ results, date }: { results: Result[]; date: string }) {
         {quiet > 0 && <p>Nothing significant is known for {need.length ? "the other " : ""}{plural(quiet, "plugin")}.</p>}
         <p className="soft">
           This covers published plugin vulnerabilities only. “Nothing known” isn’t proof that a plugin is safe.
-          Made with PHPatch Safe Version, phpatch-safe-version.amplify.app
+          Made with {NAME}, phpatch-safe-version.amplify.app
         </p>
       </article>
       <div className="actions">

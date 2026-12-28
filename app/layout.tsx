@@ -7,6 +7,8 @@ import pkg from "../package.json";
 
 export const metadata: Metadata = {
   title: NAME,
+  // A preview borrows the live checker, and search engines should only list the live one.
+  robots: process.env.CHECK_API ? { index: false } : undefined,
   description:
     "Find the WordPress plugin update you can stop at, and know when a client site stops being safe.",
 };

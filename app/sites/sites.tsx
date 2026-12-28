@@ -138,7 +138,7 @@ function Desk({ email, onOut }: { email: string; onOut: () => void }) {
         <button type="button" onClick={() => backend().auth.signOut().then(onOut)}>Sign out</button>
       </div>
       <h1 aria-live="polite">
-        {!sites.length ? "Add your first client site" : bad.length ? `${bad.length} of your ${plural(sites.length, "client site")} stopped being safe` : "No version you chose has a new known hole"}
+        {!sites.length ? "Add your first client site" : bad.length ? (sites.length === 1 ? `${sites[0].name} stopped being safe` : `${bad.length} of your ${sites.length} client sites stopped being safe`) : "No version you chose has a new known hole"}
       </h1>
       <p className="sum">
         {sites.length > 0 && (checked ? `Last checked ${time(checked)}. ` : "Not checked yet. ")}
