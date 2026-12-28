@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { getMeta } from "../../lib/store.ts";
+import { NAME } from "../../lib/brand.ts";
+import { dataMeta } from "../../lib/source.ts";
 
-export const metadata: Metadata = { title: "Data licences | PHPatch Safe Version" };
+export const metadata: Metadata = { title: `Data licences | ${NAME}` };
 
 export default async function Licences() {
-  const { notices } = await getMeta();
+  const { notices } = await dataMeta();
   const groups = new Map<string, { url: string; notices: string[] }>();
   for (const n of notices) {
     const g = groups.get(n.license) ?? { url: n.url, notices: [] };
