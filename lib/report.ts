@@ -75,3 +75,9 @@ export function reportText(results: Result[], site: string, date: string): strin
     `Made with ${NAME}: https://phpatch-safe-version.amplify.app`,
   ].join("\n");
 }
+
+/** Two plugins can share a name, like the two called File Manager. Then the folder name tells them apart. */
+export function tellApart<T extends Pick<Result, "name" | "slug">>(results: T[]): T[] {
+  const slugs = Map.groupBy(results, (r) => r.name);
+  return results.map((r) => (r.slug && new Set(slugs.get(r.name)!.map((x) => x.slug)).size > 1 ? { ...r, name: `${r.name} (${r.slug})` } : r));
+}
