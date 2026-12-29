@@ -94,7 +94,7 @@ An answer of "couldn't check" is never recorded as "still fine".
 
 ### Email alerts
 
-Off until an agency turns them on, and sent only to an address it has confirmed. After each recheck, the AWS Lambda function asks the app what is due, sends one email for each agency with Amazon SES, and reports back. The app itself has no permission to send email. Every email has a link that stops them without signing in. To set it up, confirm a sender in Amazon SES, run `ALERT_FROM=<sender> bash infra/refresh.sh`, and set `ALERTS_READY=yes` on production.
+Off until an agency turns them on, and sent only to an address it has confirmed. After each recheck, the AWS Lambda function asks the app what is due, sends one email for each agency with Amazon SES, and reports back. The app itself has no permission to send email. Every email has a link that stops them without signing in. To set it up, confirm a sender in Amazon SES, run `ALERT_FROM=<sender> ALERT_REPLY_TO=<your inbox> bash infra/refresh.sh`, and set `ALERTS_READY=yes` on production.
 
 ### Report for a client
 
