@@ -38,7 +38,7 @@ export function actions(r: Result): string {
     case "closed":
       return "Removed from WordPress.org. It won’t get updates, so plan to replace it.";
     case "needs-version":
-      return "Not checked: its version is missing.";
+      return r.typed ? `Not checked: “${r.typed}” isn’t a version number.` : "Not checked: its version is missing.";
     case "odd-version":
       return "Not checked: its version doesn’t match a known release.";
     case "unrecognised":

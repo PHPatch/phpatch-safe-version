@@ -10,7 +10,7 @@ const SHOWN = 4;
 
 /** One record can cover many plugins. Without this, its title looks like a mistake. */
 export const SharedNote = ({ title, plugin }: { title: string; plugin: string }) =>
-  /^(wordpress )?multiple\b/i.test(title) ? <p>This record covers several plugins, and {plugin} is one of them.</p> : null;
+  /^(wordpress )?multiple\b|\(multiple versions\)/i.test(title) ? <p>This record covers several plugins, and {plugin} is one of them.</p> : null;
 
 function Came({ v, plugin }: { v: Vuln; plugin: string }) {
   return (

@@ -1,12 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Vuln } from "../lib/types.ts";
+import { APP } from "../lib/brand.ts";
+import { emails } from "../lib/alert.ts";
 import { CHOSEN, newSince, type SampleClient } from "../lib/sample-view.ts";
+import { History } from "./history.tsx";
 import { plural } from "./stairs.tsx";
 
 const DAY = 86_400_000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const words = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+
+const mail = (c: SampleClient, holes: Vuln[]) => {
+  const [m] = emails(holes.map((v, i) => ({ id: i, email: "", stop: "sample", site: c.client, plugin: c.plugin, version: c.version, target: c.target,
+    title: v.title, score: v.score, published: v.published!.slice(0, 10), link: v.link })), APP);
+  return `Subject: ${m.subject}\n\n${m.text.split("\n\nYou asked")[0]}`;
+};
 
 /** Three invented clients and their real plugin records, day by day. Needs no account. */
 export function Sample({ clients, end, invite }: { clients: SampleClient[]; end: string; invite?: boolean }) {
@@ -34,10 +44,10 @@ export function Sample({ clients, end, invite }: { clients: SampleClient[]; end:
   return (
     <section className="story replay" id="sample" aria-labelledby="sample-title">
       <div>
-        <h2 id="sample-title">Watch a client site stop being safe</h2>
+        <h2 id="sample-title">Sample: watch a client site stop being safe</h2>
         <p>
           This is a sample agency. Its clients are invented, but the plugins and security records are real.
-          On {words(CHOSEN)} it stopped at WP Rocket 3.24.2, and nothing was known against that version.
+          On {words(CHOSEN)} the agency chose WP Rocket 3.24.2 for one client, and nothing was known against it.
         </p>
         <div className="scrub">
           <label htmlFor="sample-day">{words(day)}</label>
@@ -58,7 +68,7 @@ export function Sample({ clients, end, invite }: { clients: SampleClient[]; end:
             ? <><strong>{bad.length} of {clients.length} client sites stopped being safe.</strong> Nothing on {bad.length === 1 ? "that site" : "those sites"} changed. {plural(bad.flatMap(news).length, "new hole")} came out.</>
             : updated.length
             ? <><strong>All {clients.length} are back to nothing known.</strong> The new version is the one being watched now.</>
-            : <><strong>Nothing known against any version it chose.</strong> {plural(clients.length, "client site")}, checked again every six hours.</>}
+            : <><strong>Nothing known against any version it chose.</strong> This is how its {plural(clients.length, "client site")} looked on {words(day)}.</>}
         </p>
         <ul className="trio">
           {clients.map((c) => {
@@ -83,6 +93,15 @@ export function Sample({ clients, end, invite }: { clients: SampleClient[]; end:
                     ))}
                   </ul>
                 )}
+                {list.length > 0 && at >= last && (
+                  <details>
+                    <summary>The email the agency would get</summary>
+                    <pre className="mail">{mail(c, list)}</pre>
+                  </details>
+                )}
+                {moved && <History site={c.client} open today={day} past={[{ pick_id: 1, version: c.version, known: [], chosen_at: CHOSEN, until: day }]}
+                  picks={[{ id: 1, name: c.plugin, version: c.target!, known: [], chosen_at: day }]}
+                  found={newSince(c, day).map((v) => ({ pick_id: 1, version: c.version, hole: v.id, title: v.title, published: v.published!.slice(0, 10), found_at: day }))} />}
                 {list.length > 0 && c.target && at >= last && (
                   <button type="button" onClick={() => setUpdated([...updated, c.client])}>I’ve updated it to {c.target}</button>
                 )}

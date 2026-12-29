@@ -254,7 +254,7 @@ function Row({ r, meta }: { r: Result; meta: IndexMeta }) {
     <li className={`row ${r.verdict}`}>
       <div className="what">
         <h3>{r.name}</h3>
-        <p className="v">{r.version ? `Installed: ${r.version}` : r.typed ? `“${r.typed}” isn’t a version number` : "No version given"}</p>
+        <p className="v">{r.version ? `${r.verdict === "odd-version" ? "You entered" : "Installed"}: ${r.version}` : r.typed ? `“${r.typed}” isn’t a version number` : "No version given"}</p>
       </div>
       <div className="do">
         <p className="advice">{advice(r)}</p>

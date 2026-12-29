@@ -11,7 +11,7 @@ export default async function Page() {
   const end = (meta.cveAsOf && meta.cveAsOf < meta.builtAt ? meta.cveAsOf : meta.builtAt).slice(0, 10);
   return (
     <main className="desk">
-      {process.env.AMPLIFY_BACKEND_URL ? <Sites sample={sample} end={end} /> : <p className="prose">Accounts aren’t set up on this copy. The free check on the home page still works.</p>}
+      {process.env.AMPLIFY_BACKEND_URL ? <Sites sample={sample} end={end} mail={process.env.ALERTS_READY === "yes"} /> : <p className="prose">Accounts aren’t set up on this copy. The free check on the home page still works.</p>}
     </main>
   );
 }
