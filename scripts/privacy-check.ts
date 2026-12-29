@@ -67,7 +67,7 @@ const asked = await fetch(`${APP}/api/alerts`, { method: "POST", headers: { Auth
 ok("The email list needs the server's secret", asked.status === 401, asked.status);
 
 for (const t of ["sites", "picks", "changes", "moves", "alerts"]) {
-  const r = await b.c.from(t).select("id");
+  const r = await b.c.from(t).select("owner_id");
   ok(`B sees none of A's ${t}`, !r.error && r.data?.length === 0, r);
 }
 const wb = await watch(b.token);
