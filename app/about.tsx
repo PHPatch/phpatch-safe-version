@@ -3,7 +3,7 @@ import { REPO } from "../lib/brand.ts";
 const PARTS: [string, string][] = [
   ["AWS Amplify", "The website, the Postgres database and the sign-in are one app, set up in one file and released together."],
   ["Amazon EventBridge", "Every six hours, a schedule starts the next two steps."],
-  ["AWS Lambda", "It starts a build that collects the newest records. Half an hour later, it has the app recheck every client site."],
+  ["AWS Lambda", "A small function starts a build that collects the newest records. Half an hour later, the same function tells the app to recheck every client site."],
   ["Row-level security", "The database itself decides who can read each row, so one agency can’t see another’s clients."],
 ];
 
@@ -13,7 +13,7 @@ export function About() {
       <div>
         <h2 id="built-title">How it’s built</h2>
         <p>
-          Answers come from two public sources, matched by CVE number. If either can’t be collected, the last good
+          Answers come from two public sources, Wordfence Intelligence and the CVE List, matched by CVE number. If either can’t be collected, the last good
           version stays up, with the date of its data.
         </p>
         <p>

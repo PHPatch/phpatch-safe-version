@@ -4,11 +4,13 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { useCallback, useEffect, useState } from "react";
 import type { Report, Result } from "../../lib/types.ts";
 import { answered, holeId, knownOn } from "../../lib/watch.ts";
+import { daysOpen, dayOf, type Past } from "../../lib/history.ts";
 import type { SampleClient } from "../../lib/sample-view.ts";
+import { History } from "../history.tsx";
 import { Sample } from "../sample.tsx";
 import { plural } from "../stairs.tsx";
 
-interface Change { id: number; pick_id: number; version: string; hole: string; title: string; score: number | null; published: string | null; link: string; target: string | null }
+interface Change { id: number; pick_id: number; version: string; hole: string; title: string; score: number | null; published: string | null; link: string; target: string | null; found_at: string }
 interface Pick { id: number; site_id: number; slug: string; name: string; version: string; known: string[]; chosen_at: string; checked_at: string | null }
 interface Site { id: number; name: string }
 
@@ -38,12 +40,12 @@ async function recheck() {
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "The recheck did not finish. Try again in a minute.");
 }
 
-export function Sites({ sample, end }: { sample: SampleClient[] | null; end: string }) {
-  const [user, setUser] = useState<{ email?: string } | null | undefined>(undefined);
+export function Sites({ sample, end, mail }: { sample: SampleClient[] | null; end: string; mail: boolean }) {
+  const [user, setUser] = useState<{ email?: string; emailVerified?: boolean } | null | undefined>(undefined);
   const look = useCallback(() => backend().auth.getSession().then(({ data }) => setUser(data.session?.user ?? null), () => setUser(null)), []);
   useEffect(() => { look(); }, [look]);
   if (user === undefined) return <p className="wait">Checking sign-in…</p>;
-  return user ? <Desk email={user.email ?? ""} onOut={() => setUser(null)} /> : <><Door onIn={look} />{sample && <Sample clients={sample} end={end} />}</>;
+  return user ? <Desk email={user.email ?? ""} confirmed={!!user.emailVerified} mail={mail} onOut={() => setUser(null)} /> : <><Door onIn={look} />{sample && <Sample clients={sample} end={end} />}</>;
 }
 
 function Door({ onIn }: { onIn: () => void }) {
@@ -89,24 +91,30 @@ function Door({ onIn }: { onIn: () => void }) {
   );
 }
 
-function Desk({ email, onOut }: { email: string; onOut: () => void }) {
+function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boolean; mail: boolean; onOut: () => void }) {
   const [sites, setSites] = useState<Site[] | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [changes, setChanges] = useState<Change[]>([]);
+  const [past, setPast] = useState<Past[]>([]);
+  const [alerts, setAlerts] = useState(false);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const [s, p, c] = await Promise.all([
+    const [s, p, c, m, a] = await Promise.all([
       backend().from("sites").select("id, name").order("name"),
       backend().from("picks").select("id, site_id, slug, name, version, known, chosen_at, checked_at").order("name").limit(1000),
-      backend().from("changes").select("id, pick_id, version, hole, title, score, published, link, target").order("published", { ascending: false }).limit(1000),
+      backend().from("changes").select("id, pick_id, version, hole, title, score, published, link, target, found_at").order("published", { ascending: false }).limit(1000),
+      backend().from("moves").select("pick_id, version, known, chosen_at, until").order("until", { ascending: false }).limit(1000),
+      backend().from("alerts").select("on_since"),
     ]);
-    if (s.error || p.error || c.error) return setError("Your sites couldn’t be loaded. Refresh the page to try again.");
+    if (s.error || p.error || c.error || m.error || a.error) return setError("Your sites couldn’t be loaded. Refresh the page to try again.");
     setSites(s.data as Site[]);
     setPicks(p.data as Pick[]);
     setChanges(c.data as Change[]);
+    setPast(m.data as Past[]);
+    setAlerts(!!a.data?.length);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -118,9 +126,21 @@ function Desk({ email, onOut }: { email: string; onOut: () => void }) {
     setBusy("");
   }
 
-  const news = (p: Pick) => changes.filter((c) => c.pick_id === p.id && c.version === p.version);
+  const news = (p: Pick) => changes.filter((c) => c.pick_id === p.id && c.version === p.version && !p.known.includes(c.hole));
   const of = (s: Site) => picks.filter((p) => p.site_id === s.id);
   const hit = (s: Site) => of(s).some((p) => news(p).length > 0);
+
+  const now = dayOf(new Date().toISOString());
+  const exposed = (s: Site) => daysOpen(of(s), past, changes, now);
+  const setMail = (on: boolean) => doing("mail", async () => {
+    const { error } = on ? await backend().from("alerts").insert({}) : await backend().from("alerts").delete().gt("on_since", "2000-01-01");
+    if (error) throw new Error("That couldn’t be saved. Try again in a minute.");
+    if (on && !confirmed) await confirmMail();
+  });
+  const confirmMail = async () => {
+    const { error } = await backend().auth.resendVerificationEmail({ email, callbackURL: `${location.origin}/sites` });
+    if (error) throw new Error("The confirmation email couldn’t be sent. Try again in a minute.");
+  };
 
   /** Records the move to the new version, with whatever is already known about it. */
   const moved = (p: Pick, target: string) => doing(`move-${p.id}`, async () => {
@@ -151,14 +171,22 @@ function Desk({ email, onOut }: { email: string; onOut: () => void }) {
         <button type="button" className="primary" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? "Close" : "Add a client site"}</button>
         {picks.length > 0 && <button type="button" disabled={!!busy} onClick={() => doing("recheck", recheck)}>{busy === "recheck" ? "Checking…" : "Check now"}</button>}
       </div>
+      {mail && sites.length > 0 && (
+        <p className="alerts">
+          {!alerts ? "Get an email when a client site stops being safe." : confirmed ? `Alerts go to ${email}.` : `Open the link we sent to ${email} to start the alerts.`}{" "}
+          <button type="button" className="quiet" disabled={!!busy} onClick={() => setMail(!alerts)}>{alerts ? "Turn off" : "Turn on"}</button>
+          {alerts && !confirmed && <> <button type="button" className="quiet" disabled={!!busy} onClick={() => doing("mail", confirmMail)}>Send the link again</button></>}
+        </p>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {(adding || !sites.length) && <Add onSaved={() => { setAdding(false); doing("recheck", recheck); }} />}
       <ul className="sites">
-        {[...bad, ...sites.filter((s) => !hit(s))].map((s) => (
+        {[...bad].sort((a, b) => exposed(b) - exposed(a)).concat(sites.filter((s) => !hit(s))).map((s) => (
           <li key={s.id} className={hit(s) ? "changed" : ""}>
             <div className="what">
               <h2>{s.name}</h2>
               <p className="v">{plural(of(s).length, "plugin")}</p>
+              {exposed(s) > 0 && <p className="v">{plural(exposed(s), "day")} with a known hole</p>}
               <button type="button" className="quiet" disabled={!!busy} onClick={() => {
                 if (confirm(`Remove ${s.name} and its saved plugins?`)) doing(`drop-${s.id}`, async () => {
                   const { error } = await backend().from("sites").delete().eq("id", s.id);
@@ -168,6 +196,7 @@ function Desk({ email, onOut }: { email: string; onOut: () => void }) {
             </div>
             <ul>
               {of(s).sort((a, b) => news(b).length - news(a).length).map((p) => <Row key={p.id} p={p} news={news(p)} busy={busy} onMoved={moved} />)}
+              <li><History site={s.name} picks={of(s)} past={past} found={changes} today={now} /></li>
             </ul>
           </li>
         ))}
