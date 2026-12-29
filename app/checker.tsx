@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { actions, isMajorJump, reportText, totals, uncounted, updateTo } from "../lib/report.ts";
+import { actions, isMajorJump, reportText, totals, uncounted, updateTo, tellApart } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 import { NAME } from "../lib/brand.ts";
 import { stopsFor } from "../lib/watch.ts";
@@ -53,7 +53,7 @@ export function Checker({ meta, sample }: { meta: Meta; sample: SampleClient[] |
       const res = await send().catch(send);
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) throw new Error(data?.error ?? "The check did not finish. Try again in a minute.");
-      setReport(data);
+      setReport({ ...data, results: tellApart(data.results) });
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
       setReport(null);
@@ -144,7 +144,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
       <ClientReport key={`client-${report.checkedAt}`} results={results} date={dayEastern(dataDate(meta))} />
       {vendor.length > 0 && (
         <p className="vendor">
-          Not on WordPress.org, so update from the vendor: {vendor.map((r) => `${r.name} ${r.target}`).join(", ")}.
+          Not on WordPress.org, so update from the vendor: {[...new Set(vendor.map((r) => `${r.name} ${r.target}`))].join(", ")}.
         </p>
       )}
       <ul className="rows">{rest.map((r, i) => <Row key={`${report.checkedAt}-${i}`} r={r} meta={meta} />)}</ul>

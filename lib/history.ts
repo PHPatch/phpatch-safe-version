@@ -1,5 +1,5 @@
-export interface Past { pick_id: number; version: string; known: string[]; chosen_at: string; until: string }
-export interface Now { id: number; name: string; version: string; known: string[]; chosen_at: string }
+export interface Past { pick_id: number; version: string; known: string[]; chosen_at: string; until: string; by_site?: boolean }
+export interface Now { id: number; name: string; version: string; known: string[]; chosen_at: string; by_site?: boolean; gone_at?: string | null }
 export interface Found { pick_id: number; version: string; hole: string; title: string; published: string | null; found_at: string }
 export interface Line { day: string; text: string; bad?: boolean }
 
@@ -14,21 +14,28 @@ export const dayOf = (iso: string) => {
 const apart = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / DAY));
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
+/** How long after the first known hole in a version something happened. */
+const since = (from: string, to: string, version: string) =>
+  apart(from, to) ? `, ${days(apart(from, to))} after the first known hole in ${version}` : `, the same day as the first known hole in ${version}`;
+
 /** Each version a plugin was on, when, and the days it spent there with a known hole. */
 function spells(pick: Now, past: Past[], found: Found[], today: string) {
   const rows = [
     ...past.filter((m) => m.pick_id === pick.id).sort((a, b) => a.until.localeCompare(b.until))
-      .map((m) => ({ version: m.version, known: m.known, from: dayOf(m.chosen_at), to: dayOf(m.until) as string | null })),
-    { version: pick.version, known: pick.known, from: dayOf(pick.chosen_at), to: null },
+      .map((m) => ({ version: m.version, known: m.known, bySite: !!m.by_site, from: dayOf(m.chosen_at), to: dayOf(m.until) as string | null })),
+    { version: pick.version, known: pick.known, bySite: !!pick.by_site, from: dayOf(pick.chosen_at), to: pick.gone_at ? dayOf(pick.gone_at) : null },
   ];
   return rows.map((r) => {
-    const holes = found
+    const all = found
       .filter((c) => c.pick_id === pick.id && c.version === r.version && !r.known.includes(c.hole))
       .map((c) => ({ title: c.title, day: c.published ?? dayOf(c.found_at) }))
       .filter((h) => h.day <= (r.to ?? today))
       .sort((a, b) => a.day.localeCompare(b.day));
-    const first = r.known.length ? r.from : holes[0] ? (holes[0].day > r.from ? holes[0].day : r.from) : null;
-    return { ...r, holes, open: first ? { from: first, to: r.to ?? today } : null };
+    // A site can report a version whose holes were already public. Those count from the report.
+    const holes = r.bySite ? all.filter((h) => h.day >= r.from) : all;
+    const already = r.known.length + all.length - holes.length;
+    const first = already ? r.from : holes[0] ? (holes[0].day > r.from ? holes[0].day : r.from) : null;
+    return { ...r, holes, already, open: first ? { from: first, to: r.to ?? today } : null };
   });
 }
 
@@ -37,12 +44,15 @@ export function linesFor(pick: Now, past: Past[], found: Found[], today: string)
   const all = spells(pick, past, found, today);
   return all.flatMap((s, i) => {
     const before = all[i - 1];
-    const start = i === 0 ? `Chose ${pick.name} ${s.version}` : `Moved to ${s.version}`;
-    const after = before?.open ? `, ${days(apart(before.open.from, s.from))} after the first known hole in ${before.version}` : "";
-    const state = s.known.length ? `It already had ${s.known.length} known ${s.known.length === 1 ? "hole" : "holes"}.` : "Nothing was known against it.";
+    const back = before && before.to! < s.from;
+    const start = s.bySite ? `The site reported ${i ? "" : `${pick.name} `}${s.version}` : i === 0 ? `Chose ${pick.name} ${s.version}` : `Moved to ${s.version}`;
+    const after = back ? ", after a time without the plugin" : before?.open ? since(before.open.from, s.from, before.version) : "";
+    const state = s.already ? `It already had ${s.already} known ${s.already === 1 ? "hole" : "holes"}.` : "Nothing was known against it.";
     return [
-      { day: s.from, text: `${start}${after}. ${state}`, bad: s.known.length > 0 },
+      { day: s.from, text: `${start}${after}. ${state}`, bad: s.already > 0 },
       ...s.holes.map((h) => ({ day: h.day, text: `A hole in ${s.version} was published: ${h.title}`, bad: true })),
+      ...(s.to !== null && (i === all.length - 1 || all[i + 1].from > s.to)
+        ? [{ day: s.to, text: `The site reported the plugin was gone${s.open ? since(s.open.from, s.to, s.version) : ""}.` }] : []),
       ...(s.to === null && s.open ? [{ day: today, text: `Still on ${s.version}, ${days(apart(s.open.from, today))} so far.`, bad: true }] : []),
     ];
   });
@@ -62,7 +72,7 @@ export function daysOpen(picks: Now[], past: Past[], found: Found[], today: stri
 }
 
 export const LIMITS =
-  "Choices and moves are dated as the agency entered them. Holes are dated as their public records are. This doesn’t show whether a site was attacked.";
+  "Choices and moves are dated as the agency entered them, or as the site reported them. Holes are dated as their public records are. This doesn’t show whether a site was attacked.";
 const nice = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export function historyText(site: string, plugins: { name: string; lines: Line[] }[], open: number, today: string): string {

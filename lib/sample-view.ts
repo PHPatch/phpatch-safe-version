@@ -15,5 +15,5 @@ export interface SampleClient {
 /** Holes that came out after the version was chosen and were public by this day. */
 export const newSince = (c: SampleClient, day: string) => {
   const before = new Set(knownOn(c.vulns, c.version, CHOSEN).map((v) => v.id));
-  return knownOn(c.vulns, c.version, day).filter((v) => !before.has(v.id));
+  return knownOn(c.vulns, c.version, day).filter((v) => !before.has(v.id)).sort((a, b) => a.published!.localeCompare(b.published!));
 };

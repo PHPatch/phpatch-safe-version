@@ -189,3 +189,16 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
   body.one-sheet > :not(.print-copy) { display: none; }
   .print-copy { display: block; }
 }
+.rank { margin-top: 2rem; width: 100%; max-width: 46rem; border-collapse: collapse; }
+.rank caption { text-align: left; font-weight: 700; font-size: 1.1rem; padding-bottom: 0.4rem; }
+.rank th, .rank td { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-top: 1px solid var(--line); vertical-align: top; }
+.rank thead th { color: var(--soft); font-weight: 450; }
+.rank tbody th { font-weight: 450; overflow-wrap: anywhere; }
+.rank td.open { font-weight: 700; }
+.reports p { margin-block: 0.6rem; max-width: 42rem; }
+.reports pre { white-space: pre-wrap; background: var(--wash); padding: 0.9rem 1rem; margin-block: 0.6rem; }
+.reports [role="status"] { align-self: center; color: var(--action); font-weight: 600; }
+.add fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
+.add legend { font-weight: 650; padding: 0; }
+.add fieldset label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; font-weight: 450; margin: 0; }
+.add fieldset input { width: auto; min-height: 0; margin: 0; padding: 0; }
