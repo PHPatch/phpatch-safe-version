@@ -57,3 +57,11 @@ export function batches(picks: Pick[], size = 200): string[] {
 /** Holes in a version that were public knowledge on a given day (YYYY-MM-DD). */
 export const knownOn = (vulns: Vuln[], version: string, day: string) =>
   vulns.filter((v) => v.published !== null && v.published.slice(0, 10) <= day && v.ranges.some((r) => inRange(version, r)));
+
+/** The days worth showing in a replay: the day before the first hole came out, each day one did, and today. */
+export function stopsFor(vulns: Vuln[], version: string, end: string): string[] {
+  const days = [...new Set(knownOn(vulns, version, end).map((v) => v.published!.slice(0, 10)))].sort();
+  if (!days.length) return [];
+  const before = new Date(Date.parse(days[0]) - 86_400_000).toISOString().slice(0, 10);
+  return [...new Set([before, ...days, end])];
+}

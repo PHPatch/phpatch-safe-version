@@ -130,7 +130,7 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 }
 
 .scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1.3rem; }
-.scrub label { font-weight: 750; font-size: 1.35rem; min-width: 9.5rem; font-variant-numeric: tabular-nums; }
+.scrub label { font-weight: 750; font-size: 1.35rem; min-width: 9.5rem; }
 .scrub input { flex: 1 1 12rem; min-height: 2.9rem; accent-color: var(--action); }
 .story .verdict { color: var(--ink); font-size: 1.2rem; line-height: 1.35; margin: 0 0 1.2rem; padding: 0.9rem 1rem; background: var(--wash); min-height: 5.1rem; }
 .story .verdict.bad { background: #ffe9c9; }
@@ -157,3 +157,7 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .sites .news > button { margin-top: 0.3rem; }
 .quiet { min-height: 2.75rem; border: 0; padding: 0; color: var(--soft); text-decoration: underline; font-weight: 450; }
 @media (min-width: 54rem) { .sites > li { grid-template-columns: 4fr 8fr; gap: 2rem; } }
+.which { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 1rem; }
+.which label { font-weight: 650; }
+.which select { font: inherit; color: inherit; min-height: 2.9rem; max-width: 100%; padding: 0.3rem 0.6rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+.came { min-height: 9rem; }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Result, Vuln } from "../lib/types.ts";
-import { batches, changesFor, knownOn } from "../lib/watch.ts";
+import { batches, changesFor, knownOn, stopsFor } from "../lib/watch.ts";
 
 const hole = (cve: string, published: string, to: string, toInc = false): Vuln => ({
   id: `id-${cve}`, cve, title: cve, ranges: [{ from: "*", fromInc: true, to, toInc }], patched: [], severity: "High",
@@ -37,4 +37,11 @@ test("replay counts only what was public that day", () => {
   const at = (v: string, d: string) => knownOn(rocket, v, d).length;
   assert.deepEqual([at("3.24.1", "2026-11-22"), at("3.24.1", "2026-11-23"), at("3.24.2", "2026-11-23"), at("3.24.2", "2026-12-16")], [0, 1, 0, 0]);
   assert.deepEqual([at("3.24.2", "2026-12-17"), at("3.24.2", "2026-12-19"), at("3.24.4", "2026-12-28")], [1, 2, 0]);
+});
+
+test("a replay starts the day before the first hole, and stops on each day one came out", () => {
+  assert.deepEqual(stopsFor(rocket, "3.24.2", "2026-12-28"), ["2026-12-16", "2026-12-17", "2026-12-19", "2026-12-28"]);
+  assert.deepEqual(stopsFor(rocket, "3.24.4", "2026-12-28"), []);
+  const undated = { ...rocket[1], published: null };
+  assert.deepEqual(stopsFor([undated], "3.24.2", "2026-12-28"), []);
 });

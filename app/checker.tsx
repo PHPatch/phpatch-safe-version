@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 import { NAME } from "../lib/brand.ts";
-import { Replay } from "./replay.tsx";
+import { stopsFor } from "../lib/watch.ts";
+import { OwnReplay, Replay } from "./replay.tsx";
 import { plural, Stairs } from "./stairs.tsx";
 
 const EXAMPLES = {
@@ -59,6 +60,9 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
     }
   }
 
+  const end = dataDate(meta).slice(0, 10);
+  // Replay the visitor's own plugins when they have something to show, and the example otherwise.
+  const own = report?.results.some((r) => r.version && stopsFor(r.vulns, r.version, end).length > 1);
   return (
     <>
       <section className="ask">
@@ -95,7 +99,8 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
         </form>
       </section>
       {report && <Results report={report} headingRef={heading} />}
-      {rocket.length ? <Replay vulns={rocket} end={dataDate(meta).slice(0, 10)} /> : !report && <Story />}
+      {report && own ? <OwnReplay key={report.checkedAt} results={report.results} end={end} />
+        : rocket.length ? <Replay vulns={rocket} end={end} /> : !report && <Story />}
       {!report && (
         <p className="data">
           Checked against two sources, Wordfence and the CVE List: {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
