@@ -1,5 +1,7 @@
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
+import { APP } from "./brand.ts";
+import { type Due, type Email, emails } from "./alert.ts";
 import { checkList } from "./source.ts";
 import type { Result } from "./types.ts";
 import { batches, changesFor, keyOf } from "./watch.ts";
@@ -52,4 +54,19 @@ export async function watch(reader: Client = watcher()) {
   for (let i = 0; i < checked.length; i += 200)
     must(await writer.from("picks").update({ checked_at: now }).in("id", checked.slice(i, i + 200)));
   return { picks: picks.length, checked: checked.length, changes: changes.length };
+}
+
+/** The emails to send now, one for each agency with something new. */
+export async function dueAlerts(): Promise<Email[]> {
+  return emails(must(await watcher().rpc("due_alerts")) as Due[], APP);
+}
+
+export async function alertsSent(ids: number[]) {
+  const writer = watcher();
+  const now = new Date().toISOString();
+  for (let i = 0; i < ids.length; i += 200) must(await writer.from("changes").update({ emailed_at: now }).in("id", ids.slice(i, i + 200)));
+}
+
+export async function stopAlerts(stop: string) {
+  must(await watcher().from("alerts").delete().eq("stop", stop));
 }

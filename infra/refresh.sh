@@ -4,6 +4,8 @@
 # fresh records. Half an hour later it has the app recheck every client site.
 # Run this from the repository's root in AWS CloudShell, in the app's Region.
 # Running it again updates everything in place.
+# To email alerts too, name a sender that Amazon SES has confirmed:
+#   ALERT_FROM=alerts@example.com ALERT_REPLY_TO=help@example.com bash infra/refresh.sh
 set -euo pipefail
 APP=phpatch-safe-version
 NAME=$APP-daily-refresh
@@ -41,16 +43,26 @@ if [ -z "$token" ] || [ "$token" = None ]; then
   printf %s "$token" | aws amplifygen3 var set WATCH_TOKEN --secret -e production --app "$APP" >/dev/null
   echo "The app reads its new secret from the next production build on."
 fi
+# Keep the sender from the last run unless a new one is given.
+from=${ALERT_FROM:-$(aws lambda get-function-configuration --function-name "$NAME" --query 'Environment.Variables.ALERT_FROM' --output text 2>/dev/null || true)}
+[ "$from" = None ] && from=
+reply=${ALERT_REPLY_TO:-$(aws lambda get-function-configuration --function-name "$NAME" --query 'Environment.Variables.ALERT_REPLY_TO' --output text 2>/dev/null || true)}
+[ "$reply" = None ] && reply=
+if [ -n "$from" ]; then
+  # The function can send as this one address only.
+  aws iam put-role-policy --role-name "$NAME" --policy-name send-alerts --policy-document \
+    '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ses:SendEmail","Resource":"arn:aws:ses:'$REGION':'$ACCOUNT':*","Condition":{"StringEquals":{"ses:FromAddress":"'$from'"}}}]}'
+fi
 settings=$(mktemp); trap 'rm -f "$settings"' EXIT
-printf '{"Variables":{"APP":"%s","WATCH_TOKEN":"%s"}}' "$APP" "$token" > "$settings"
+printf '{"Variables":{"APP":"%s","WATCH_TOKEN":"%s","ALERT_FROM":"%s","ALERT_REPLY_TO":"%s"}}' "$APP" "$token" "$from" "$reply" > "$settings"
 
 if aws lambda get-function --function-name "$NAME" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$NAME" --zip-file "fileb://$zip" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$NAME"
-  aws lambda update-function-configuration --function-name "$NAME" --handler refresh.handler --timeout 120 --environment "file://$settings" >/dev/null
+  aws lambda update-function-configuration --function-name "$NAME" --handler refresh.handler --timeout 240 --environment "file://$settings" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$NAME"
 else
-  aws lambda create-function --function-name "$NAME" --runtime python3.13 --handler refresh.handler --timeout 120 \
+  aws lambda create-function --function-name "$NAME" --runtime python3.13 --handler refresh.handler --timeout 240 \
     --role "arn:aws:iam::$ACCOUNT:role/$NAME" --environment "file://$settings" --zip-file "fileb://$zip" >/dev/null
 fi
 aws lambda wait function-active-v2 --function-name "$NAME"

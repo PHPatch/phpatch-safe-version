@@ -1,14 +1,14 @@
 # Patch Doublecheck
 
-**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:40 demo](https://youtu.be/RcLHqvDl0CQ).
+**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:51 demo](https://youtu.be/QKAZ8y2CMZA).
 
 ![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
 
 Finds the WordPress plugin version you can stop at, then tells you when that changes.
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
-- **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to.
-- **Replay:** drag the date on the home page to see WP Rocket 3.24.2 go from fine to unsafe, from its published records.
+- **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
+- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Check your own list and Play works on your plugins too.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 
@@ -80,9 +80,10 @@ A list pasted into the free check is used for the answer only. It isn't logged o
 
 ### Client sites and privacy
 
-Three Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and the version chosen) and `changes` (holes published since). The rules are in the database, in `migrations/`, not only in the app's code:
+Five Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and the version chosen), `changes` (holes published since), `moves` (each version it left, filed by the database itself) and `alerts` (who wants emails). The rules are in the database, in `migrations/`, not only in the app's code:
 
 - Row level security lets an account reach its own rows only, even with a direct call to the data API.
+- No account can write or edit its own history.
 - No account can write its own alerts. Only the app's server role can, and it can't change what an agency saved.
 - A signed-in "Check now" reads through the agency's own token, so it sees that agency's rows and no others.
 - Deleting an account deletes everything it saved.
@@ -90,6 +91,10 @@ Three Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and 
 `scripts/privacy-check.ts` proves this against a deployed preview: it signs up two agencies and has one try to read, change, delete and pose as the other.
 
 An answer of "couldn't check" is never recorded as "still fine".
+
+### Email alerts
+
+Off until an agency turns them on, and sent only to an address it has confirmed. After each recheck, the AWS Lambda function asks the app what is due, sends one email for each agency with Amazon SES, and reports back. The app itself has no permission to send email. Every email has a link that stops them without signing in. To set it up, confirm a sender in Amazon SES, run `ALERT_FROM=<sender> ALERT_REPLY_TO=<your inbox> bash infra/refresh.sh`, and set `ALERTS_READY=yes` on production.
 
 ### Report for a client
 

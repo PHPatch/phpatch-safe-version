@@ -12,7 +12,7 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 
 const { APP, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY } = process.env;
 if (!APP || !URL_ || !KEY) throw new Error("Set APP, AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY.");
-if (!/preview/.test(APP)) throw new Error("This makes test accounts, so it only runs against a preview.");
+if (!/preview/.test(APP) && process.env.ON_LIVE !== "yes") throw new Error("This makes test accounts. To run it on a live app, set ON_LIVE=yes.");
 
 let failed = 0;
 const ok = (what: string, pass: boolean, saw: unknown = "") => {
@@ -56,8 +56,18 @@ ok("A sees both, with 3.24.4 to move to", JSON.stringify(found.data) === JSON.st
 await watch(a.token);
 ok("Checking again adds no duplicates", (await a.c.from("changes").select("id")).data?.length === 2);
 
-for (const t of ["sites", "picks", "changes"]) {
-  const r = await b.c.from(t).select("id");
+ok("A turns alerts on", !(await a.c.from("alerts").insert({})).error);
+ok("A moves to 3.24.4", !(await a.c.from("picks").update({ version: "3.24.4", known: [], chosen_at: new Date().toISOString() }).eq("id", pickId)).error);
+const past = await a.c.from("moves").select("version, next_version");
+ok("The move is in A's history", JSON.stringify(past.data) === JSON.stringify([{ version: "3.24.2", next_version: "3.24.4" }]), past);
+ok("Nobody can write their own history", !!(await a.c.from("moves").insert({ pick_id: pickId, version: "1", known: [], chosen_at: new Date().toISOString(), until: new Date().toISOString(), next_version: "2" })).error);
+ok("Nobody can edit their history", !!(await a.c.from("moves").update({ version: "1" }).gt("id", 0)).error);
+ok("Nobody can list who gets emailed", !!(await a.c.rpc("due_alerts")).error);
+const asked = await fetch(`${APP}/api/alerts`, { method: "POST", headers: { Authorization: `Bearer ${a.token}`, "Content-Type": "application/json" }, body: '{"do":"due"}' });
+ok("The email list needs the server's secret", asked.status === 401, asked.status);
+
+for (const t of ["sites", "picks", "changes", "moves", "alerts"]) {
+  const r = await b.c.from(t).select("owner_id");
   ok(`B sees none of A's ${t}`, !r.error && r.data?.length === 0, r);
 }
 const wb = await watch(b.token);
@@ -70,7 +80,7 @@ ok("B can't add to A's site", !!(await b.c.from("picks").insert({ site_id: siteI
 ok("B can't save as A", !!(await b.c.from("sites").insert({ name: "x", owner_id: a.id })).error);
 ok("Nobody can write their own alerts", !!(await a.c.from("changes").insert({ pick_id: pickId, version: "3.24.2", hole: "x", title: "x", link: "x" })).error);
 const still = await a.c.from("picks").select("version").eq("id", pickId).single();
-ok("A's data is unchanged", (still.data as { version: string } | null)?.version === "3.24.2", still);
+ok("A's data is unchanged", (still.data as { version: string } | null)?.version === "3.24.4", still);
 
 console.log(failed ? `${failed} FAILED` : "ALL PASSED");
 process.exitCode = failed ? 1 : 0;

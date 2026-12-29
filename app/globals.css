@@ -161,3 +161,31 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .which label { font-weight: 650; }
 .which select { font: inherit; color: inherit; min-height: 2.9rem; max-width: 100%; padding: 0.3rem 0.6rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
 .came { min-height: 9rem; }
+
+.top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2rem 1.4rem; }
+.trio > li { border-top: 1px solid var(--line); padding-block: 0.9rem; }
+.trio > li.hit { border-top: 3px solid var(--hole); }
+.trio h3 { font-size: 1.1rem; line-height: 1.3; }
+.trio button { margin-top: 0.3rem; }
+.story .next { margin-top: 1.3rem; }
+.parts { margin: 0; }
+.parts div { border-top: 1px solid var(--line); padding-block: 0.8rem; }
+.parts dt { font-weight: 700; }
+.parts dd { margin: 0; color: var(--soft); }
+
+.history { margin-top: 0.6rem; }
+.history h4 { margin: 1.2rem 0 0; font-size: 1.05rem; }
+.history ol { margin-top: 0.3rem; }
+.history ol li { display: grid; gap: 0 1rem; border-top: 1px solid var(--line); margin: 0; }
+.history li.bad time { font-weight: 700; }
+.history time { color: var(--ink); }
+.history [role="status"] { align-self: center; color: var(--action); font-weight: 600; }
+@media (min-width: 40rem) { .history ol li { grid-template-columns: 10.5rem 1fr; } }
+.mail { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wash); padding: 0.9rem 1rem; margin-block: 0.4rem 0.8rem; font-size: 0.88rem; }
+.alerts { margin-top: 0.8rem; }
+.alerts .quiet { color: var(--action); margin-right: 0.8rem; }
+.print-copy { display: none; }
+@media print {
+  body.one-sheet > :not(.print-copy) { display: none; }
+  .print-copy { display: block; }
+}

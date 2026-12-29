@@ -38,10 +38,11 @@ function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
 /** A version nobody has released must not read as good news. */
 function beyondReleases(version: string, holes: Vuln[], directory: DirectoryInfo): boolean {
   if (directory.latest) return compareVersions(version, directory.latest) > 0;
-  // No listing to compare with, as with paid plugins: only a clearly impossible major version counts.
+  // Paid plugins have no listing to compare with. A major version above every fixed one on record can't be
+  // confirmed, so say that. If WordPress.org was only slow to answer, leave room for a release we can't see.
   const major = (v: string) => Number(/^\d+/.exec(v)?.[0] ?? 0);
   const top = Math.max(-1, ...holes.flatMap((v) => v.patched).map(major));
-  return top >= 0 && major(version) > top + 1;
+  return top >= 0 && major(version) > top + (directory.status === "missing" ? 0 : 1);
 }
 
 export function analyse(
@@ -55,6 +56,7 @@ export function analyse(
     slug,
     name: entry?.name || directory.name || input.name || input.slug || "Unknown plugin",
     version: input.version,
+    ...(input.typed && { typed: input.typed }),
     vulns: [],
     notes: [],
     target: null,

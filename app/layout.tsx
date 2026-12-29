@@ -26,7 +26,10 @@ export default async function Layout({ children }: { children: React.ReactNode }
         )}
         <header className="top">
           <a href="/" className="brand">{NAME}</a>
-          <a href="/sites">Client sites</a>
+          <nav>
+            <a href="/#built">How it’s built</a>
+            <a href="/sites">Client sites</a>
+          </nav>
         </header>
         {children}
         <footer className="foot">

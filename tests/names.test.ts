@@ -81,8 +81,8 @@ test("a version nobody released is not called clear", () => {
   const paid = (version: string, status: "missing" | "unavailable") => analyse({ slug: "p", name: null, version }, "p", { name: "P", vulns: [{
     id: "a", title: "a", ranges: [{ from: "*", fromInc: true, to: "3.24.4", toInc: false }], patched: ["3.24.4"], severity: "High", score: 7,
     cve: null, link: "https://example.com", published: null, informational: false, notices: [] }] }, { status }).verdict;
-  assert.deepEqual([paid("9.9.9", "missing"), paid("9.9.9", "unavailable"), paid("3.25", "missing"), paid("4.0", "missing")],
-    ["odd-version", "odd-version", "clear", "clear"]);
+  assert.deepEqual([paid("9.9.9", "missing"), paid("9.9.9", "unavailable"), paid("3.25", "missing"), paid("4.0", "missing"), paid("4.0", "unavailable")],
+    ["odd-version", "odd-version", "clear", "odd-version", "clear"]);
 });
 
 test("no trap advice when no version is known to be clear", () => {
