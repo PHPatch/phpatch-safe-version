@@ -12,7 +12,7 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 
 const { APP, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY } = process.env;
 if (!APP || !URL_ || !KEY) throw new Error("Set APP, AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY.");
-if (!/preview/.test(APP)) throw new Error("This makes test accounts, so it only runs against a preview.");
+if (!/preview/.test(APP) && process.env.ON_LIVE !== "yes") throw new Error("This makes test accounts. To run it on a live app, set ON_LIVE=yes.");
 
 let failed = 0;
 const ok = (what: string, pass: boolean, saw: unknown = "") => {
