@@ -1,6 +1,6 @@
 # Patch Doublecheck
 
-**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:55 demo](https://youtu.be/OBjNZlsnScA).
+**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:54 demo](https://youtu.be/OBjNZlsnScA).
 
 ![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
 
