@@ -35,6 +35,7 @@ def send_alerts():
         return {}
     with urllib.request.urlopen(ask("alerts", {"do": "due"}), timeout=30) as answer:
         due = json.load(answer)["emails"]
+    reply = [a for a in [os.environ.get("ALERT_REPLY_TO")] if a]
     ses, sent, failed = boto3.client("sesv2"), 0, 0
     for mail in due:
         one_click = mail["stop"].replace("/stop?", "/api/stop?")
@@ -42,6 +43,7 @@ def send_alerts():
             ses.send_email(
                 FromEmailAddress=f"Patch Doublecheck <{sender}>",
                 Destination={"ToAddresses": [mail["to"]]},
+                ReplyToAddresses=reply,
                 Content={"Simple": {
                     "Subject": {"Data": mail["subject"], "Charset": "UTF-8"},
                     "Body": {"Text": {"Data": mail["text"], "Charset": "UTF-8"}},

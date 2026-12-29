@@ -5,7 +5,7 @@
 # Run this from the repository's root in AWS CloudShell, in the app's Region.
 # Running it again updates everything in place.
 # To email alerts too, name a sender that Amazon SES has confirmed:
-#   ALERT_FROM=alerts@example.com bash infra/refresh.sh
+#   ALERT_FROM=alerts@example.com ALERT_REPLY_TO=help@example.com bash infra/refresh.sh
 set -euo pipefail
 APP=phpatch-safe-version
 NAME=$APP-daily-refresh
@@ -46,13 +46,15 @@ fi
 # Keep the sender from the last run unless a new one is given.
 from=${ALERT_FROM:-$(aws lambda get-function-configuration --function-name "$NAME" --query 'Environment.Variables.ALERT_FROM' --output text 2>/dev/null || true)}
 [ "$from" = None ] && from=
+reply=${ALERT_REPLY_TO:-$(aws lambda get-function-configuration --function-name "$NAME" --query 'Environment.Variables.ALERT_REPLY_TO' --output text 2>/dev/null || true)}
+[ "$reply" = None ] && reply=
 if [ -n "$from" ]; then
   # The function can send as this one address only.
   aws iam put-role-policy --role-name "$NAME" --policy-name send-alerts --policy-document \
     '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ses:SendEmail","Resource":"arn:aws:ses:'$REGION':'$ACCOUNT':*","Condition":{"StringEquals":{"ses:FromAddress":"'$from'"}}}]}'
 fi
 settings=$(mktemp); trap 'rm -f "$settings"' EXIT
-printf '{"Variables":{"APP":"%s","WATCH_TOKEN":"%s","ALERT_FROM":"%s"}}' "$APP" "$token" "$from" > "$settings"
+printf '{"Variables":{"APP":"%s","WATCH_TOKEN":"%s","ALERT_FROM":"%s","ALERT_REPLY_TO":"%s"}}' "$APP" "$token" "$from" "$reply" > "$settings"
 
 if aws lambda get-function --function-name "$NAME" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$NAME" --zip-file "fileb://$zip" >/dev/null
