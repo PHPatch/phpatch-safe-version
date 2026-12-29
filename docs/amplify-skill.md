@@ -17,7 +17,10 @@ What the skill decided in this project:
 | `package.json` keeps `next build`; the adapter runs that script itself | same file, "When `.amplify` is missing" |
 | The API key is an Amplify secret, never a `NEXT_PUBLIC_` variable | `references/core-var.md` |
 | Security headers come from `next.config.ts` | `SKILL.md`, "Security Considerations" |
-| No database: the app keeps nothing about visitors | our choice |
+| The database and sign-in come from a `backend` block, and were added to the live app with `app edit --backend add` | `references/backend-add.md` |
+| Each table's migration also grants it, turns on row level security and adds its policies | `SKILL.md`, "Backend Rules" |
+| The server signs in to the database with its AWS role; only the publishable key reaches a browser | `references/backend-sdk-server.md`, `SKILL.md` |
+| Preview first, then production, with a person's yes | `SKILL.md`, "Critical Rules" |
 
 ## Check it yourself
 
