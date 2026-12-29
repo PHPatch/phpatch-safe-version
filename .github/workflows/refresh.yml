@@ -1,4 +1,4 @@
-# A backup, started by hand. AWS starts the daily build (infra/daily-refresh.sh).
+# A backup, started by hand. AWS starts the build every six hours (infra/refresh.sh).
 # This updates the CVE records on the "live" branch, and the push makes Amplify
 # rebuild with fresh Wordfence data too.
 name: Refresh vulnerability data

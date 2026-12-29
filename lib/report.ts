@@ -1,3 +1,4 @@
+import { NAME } from "./brand.ts";
 import type { Result } from "./types.ts";
 
 const major = (v: string) => Number(/^\d+/.exec(v)?.[0] ?? 0);
@@ -67,6 +68,6 @@ export function reportText(results: Result[], site: string, date: string): strin
     ...(fine ? ["", `Nothing significant is known for the other ${fine}.`] : []),
     "",
     "This covers published plugin vulnerabilities only. “Nothing known” isn’t proof that a plugin is safe.",
-    "Made with PHPatch Safe Version: https://phpatch-safe-version.amplify.app",
+    `Made with ${NAME}: https://phpatch-safe-version.amplify.app`,
   ].join("\n");
 }
