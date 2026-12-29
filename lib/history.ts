@@ -14,6 +14,10 @@ export const dayOf = (iso: string) => {
 const apart = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / DAY));
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
+/** How long after the first known hole in a version something happened. */
+const since = (from: string, to: string, version: string) =>
+  apart(from, to) ? `, ${days(apart(from, to))} after the first known hole in ${version}` : `, the same day as the first known hole in ${version}`;
+
 /** Each version a plugin was on, when, and the days it spent there with a known hole. */
 function spells(pick: Now, past: Past[], found: Found[], today: string) {
   const rows = [
@@ -42,13 +46,13 @@ export function linesFor(pick: Now, past: Past[], found: Found[], today: string)
     const before = all[i - 1];
     const back = before && before.to! < s.from;
     const start = s.bySite ? `The site reported ${i ? "" : `${pick.name} `}${s.version}` : i === 0 ? `Chose ${pick.name} ${s.version}` : `Moved to ${s.version}`;
-    const after = back ? ", after a time without the plugin" : before?.open ? `, ${days(apart(before.open.from, s.from))} after the first known hole in ${before.version}` : "";
+    const after = back ? ", after a time without the plugin" : before?.open ? since(before.open.from, s.from, before.version) : "";
     const state = s.already ? `It already had ${s.already} known ${s.already === 1 ? "hole" : "holes"}.` : "Nothing was known against it.";
     return [
       { day: s.from, text: `${start}${after}. ${state}`, bad: s.already > 0 },
       ...s.holes.map((h) => ({ day: h.day, text: `A hole in ${s.version} was published: ${h.title}`, bad: true })),
       ...(s.to !== null && (i === all.length - 1 || all[i + 1].from > s.to)
-        ? [{ day: s.to, text: `The site reported the plugin was gone${s.open ? `, ${days(apart(s.open.from, s.to))} after the first known hole in ${s.version}` : ""}.` }] : []),
+        ? [{ day: s.to, text: `The site reported the plugin was gone${s.open ? since(s.open.from, s.to, s.version) : ""}.` }] : []),
       ...(s.to === null && s.open ? [{ day: today, text: `Still on ${s.version}, ${days(apart(s.open.from, today))} so far.`, bad: true }] : []),
     ];
   });

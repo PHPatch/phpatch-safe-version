@@ -63,3 +63,7 @@ test("emails list holes by date, and don't call old holes new", () => {
   assert.equal(old.subject, "Bluebird Bakery needs an update");
   assert.match(old.text, /has 2 known holes\. Move to 3\.24\.4/);
 });
+test("an update on the day the hole came out says so", () => {
+  const pick = { id: 1, name: "WP Rocket", version: "3.24.4", known: [], chosen_at: "2026-12-19", by_site: true };
+  assert.match(linesFor(pick, [{ ...past[0], chosen_at: "2026-12-19", until: "2026-12-19" }], found, "2026-12-29").at(-1)!.text, /^The site reported 3\.24\.4, the same day as the first known hole in 3\.24\.2\./);
+});
