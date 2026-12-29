@@ -1,4 +1,4 @@
-# PHPatch Safe Stop
+# Patch Doublecheck
 
 **[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:40 demo](https://youtu.be/RcLHqvDl0CQ).
 
@@ -10,7 +10,7 @@ Finds the WordPress plugin version you can stop at, then tells you when that cha
 - **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to.
 - **Replay:** drag the date on the home page to see WP Rocket 3.24.2 go from fine to unsafe, from its published records.
 
-The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Safe Stop tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
+The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 
 ## Run it
 
@@ -105,7 +105,7 @@ An answer of "couldn't check" is never recorded as "still fine".
 
 ## Related work
 
-PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Safe Stop, first called Safe Version, is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
+PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Patch Doublecheck, first called PHPatch Safe Version, is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
 
 ## Data and licence
 
