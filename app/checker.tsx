@@ -95,7 +95,7 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
         </form>
       </section>
       {report && <Results report={report} headingRef={heading} />}
-      {!report && (rocket.length ? <Replay vulns={rocket} end={dataDate(meta).slice(0, 10)} /> : <Story />)}
+      {rocket.length ? <Replay vulns={rocket} end={dataDate(meta).slice(0, 10)} /> : !report && <Story />}
       {!report && (
         <p className="data">
           Checked against two sources, Wordfence and the CVE List: {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
