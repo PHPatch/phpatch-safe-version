@@ -1,5 +1,5 @@
 /**
- * Sets up one agency with a real inbox on a deployed preview, to check the confirmation
+ * Sets up one agency with a real inbox on a deployed app, to check the confirmation
  * email and what is due. Open the emailed link, then run in `db query`: select * from due_alerts();
  *
  *   APP=... EMAIL=... AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... \
@@ -11,7 +11,8 @@ import { randomBytes } from "node:crypto";
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 
 const { APP, EMAIL, AMPLIFY_BACKEND_URL: URL_, AMPLIFY_BACKEND_PUBLISHABLE_KEY: KEY } = process.env;
-if (!APP || !EMAIL || !URL_ || !KEY || !/preview/.test(APP)) throw new Error("Set APP (a preview), EMAIL, AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY.");
+if (!APP || !EMAIL || !URL_ || !KEY ) throw new Error("Set APP, EMAIL, AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY.");
+if (!/preview/.test(APP) && process.env.ON_LIVE !== "yes") throw new Error("This makes a test account. To run it on a live app, set ON_LIVE=yes.");
 const c = createClient<any>(URL_, KEY);
 const say = (what: string, error: unknown) => console.log(error ? `FAIL ${what} ${JSON.stringify(error)}` : `PASS ${what}`);
 say("sign-up", (await c.auth.signUp.email({ email: EMAIL, password: randomBytes(18).toString("base64url"), name: "alert check" })).error);

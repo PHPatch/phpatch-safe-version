@@ -66,7 +66,33 @@ ok("Nobody can list who gets emailed", !!(await a.c.rpc("due_alerts")).error);
 const asked = await fetch(`${APP}/api/alerts`, { method: "POST", headers: { Authorization: `Bearer ${a.token}`, "Content-Type": "application/json" }, body: '{"do":"due"}' });
 ok("The email list needs the server's secret", asked.status === 401, asked.status);
 
-for (const t of ["sites", "picks", "changes", "moves", "alerts"]) {
+// The site reports its own plugins, as the command on its server would.
+const report = (key: string, list: unknown) =>
+  fetch(`${APP}/api/report`, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: typeof list === "string" ? list : JSON.stringify(list) }).then(async (r) => ({ status: r.status, body: await r.text() }));
+const pause = () => new Promise((r) => setTimeout(r, 21_000));
+const other = (await a.c.from("sites").insert({ name: "Oak Street Dental" }).select("id").single()).data as { id: number };
+const feed = await a.c.from("feeds").insert({ site_id: other.id }).select("key").single();
+ok("A makes a report key for one site", !feed.error, feed.error);
+const key = (feed.data as { key: string }).key;
+const first = await report(key, [{ name: "wp-rocket", version: "3.24.2", status: "active" }, { name: "redirection", version: "5.10.1", status: "active" }]);
+ok("The site reports 2 plugins and hears what to update", first.status === 200 && /2 plugins reported/.test(first.body) && /Move to 3\.24\.4/.test(first.body), first);
+const got = await a.c.from("picks").select("slug, version, by_site").eq("site_id", other.id).order("slug");
+ok("A sees them, marked as reported by the site", JSON.stringify(got.data) === JSON.stringify([{ slug: "redirection", version: "5.10.1", by_site: true }, { slug: "wp-rocket", version: "3.24.2", by_site: true }]), got);
+ok("A second report straight away has to wait", (await report(key, [{ name: "wp-rocket", version: "1.0" }])).status === 429);
+ok("A made-up key is refused", (await report("00000000-0000-4000-8000-000000000000", [{ name: "x", version: "1" }])).status === 401);
+await pause();
+ok("An empty report changes nothing", (await report(key, "[]")).status === 422 && (await a.c.from("picks").select("id").eq("site_id", other.id).is("gone_at", null)).data?.length === 2);
+const second = await report(key, [{ name: "wp-rocket", version: "3.24.4", status: "active" }]);
+ok("An update and a removal arrive by themselves", second.status === 200 && /1 version changed/.test(second.body) && /1 plugin no longer/.test(second.body), second);
+const filed = await a.c.from("moves").select("version, next_version, by_site").eq("by_site", true);
+ok("The update is in the history as reported by the site", JSON.stringify(filed.data) === JSON.stringify([{ version: "3.24.2", next_version: "3.24.4", by_site: true }]), filed);
+ok("The key didn't touch A's other site", ((await a.c.from("picks").select("version").eq("id", pickId).single()).data as { version: string }).version === "3.24.4");
+ok("A can't pass off typing as a report", !!(await a.c.from("picks").insert({ site_id: siteId, slug: "x", name: "x", version: "1", by_site: true })).error);
+ok("A can't pick its own key", !!(await a.c.from("feeds").insert({ site_id: siteId, key })).error);
+ok("Nobody can file a report around the app", !!(await a.c.rpc("file_report", { report_key: key, plugins: [], present: ["x"], unmatched: 0 })).error);
+ok("B can't make a key for A's site", !!(await b.c.from("feeds").insert({ site_id: siteId })).error);
+
+for (const t of ["sites", "picks", "changes", "moves", "alerts", "feeds"]) {
   const r = await b.c.from(t).select("owner_id");
   ok(`B sees none of A's ${t}`, !r.error && r.data?.length === 0, r);
 }
@@ -81,6 +107,9 @@ ok("B can't save as A", !!(await b.c.from("sites").insert({ name: "x", owner_id:
 ok("Nobody can write their own alerts", !!(await a.c.from("changes").insert({ pick_id: pickId, version: "3.24.2", hole: "x", title: "x", link: "x" })).error);
 const still = await a.c.from("picks").select("version").eq("id", pickId).single();
 ok("A's data is unchanged", (still.data as { version: string } | null)?.version === "3.24.4", still);
+
+await a.c.from("feeds").delete().eq("site_id", other.id);
+ok("A key that was turned off stops working", (await report(key, [{ name: "wp-rocket", version: "1.0" }])).status === 401);
 
 console.log(failed ? `${failed} FAILED` : "ALL PASSED");
 process.exitCode = failed ? 1 : 0;
