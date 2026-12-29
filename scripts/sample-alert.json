@@ -1,0 +1,5 @@
+{
+  "subject": "Bluebird Bakery stopped being safe",
+  "text": "Bluebird Bakery\nWP Rocket 3.24.2 has 2 new known holes. Move to 3.24.4.\n- WordPress WP Rocket plugin <= 3.24.3 - Cross Site Scripting (XSS) vulnerability, rated 7.1 out of 10, published December 19\n  https://www.cve.org/CVERecord?id=CVE-2026-147316\n- WordPress WP Rocket plugin < 3.24.4 - Content Injection vulnerability, rated 5.3 out of 10, published December 17\n  https://www.cve.org/CVERecord?id=CVE-2026-147313\n\nWhen you’ve updated, record it here: https://phpatch-safe-version.amplify.app/sites\n\nYou asked Patch Doublecheck for these alerts. To stop them: https://phpatch-safe-version.amplify.app/stop?t=sample",
+  "stop": "https://phpatch-safe-version.amplify.app/stop?t=sample"
+}
