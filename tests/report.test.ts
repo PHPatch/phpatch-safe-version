@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isMajorJump, reportText, totals } from "../lib/report.ts";
+import { isMajorJump, reportText, totals, tellApart } from "../lib/report.ts";
 import type { Result } from "../lib/types.ts";
 
 const base: Result = {
@@ -33,4 +33,9 @@ test("the text report says what to do and what wasn't checked", () => {
   assert.match(t, /Old 1\.0: 2 known security holes\. No fixed version is known/);
   assert.match(t, /Not checked\n- Custom/);
   assert.match(t, /the other 1\./);
+});
+test("two plugins with one name are told apart by folder, and nothing else changes", () => {
+  const r = (name: string, slug: string) => ({ name, slug });
+  assert.deepEqual(tellApart([r("File Manager", "file-manager"), r("File Manager", "wp-file-manager"), r("Akismet", "akismet"), r("Akismet", "akismet")]).map((x) => x.name),
+    ["File Manager (file-manager)", "File Manager (wp-file-manager)", "Akismet", "Akismet"]);
 });

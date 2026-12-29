@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { actions, isMajorJump, reportText, totals, uncounted, updateTo } from "../lib/report.ts";
+import { actions, isMajorJump, reportText, totals, uncounted, updateTo, tellApart } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 import { NAME } from "../lib/brand.ts";
 import { stopsFor } from "../lib/watch.ts";
@@ -53,7 +53,7 @@ export function Checker({ meta, sample }: { meta: Meta; sample: SampleClient[] |
       const res = await send().catch(send);
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) throw new Error(data?.error ?? "The check did not finish. Try again in a minute.");
-      setReport(data);
+      setReport({ ...data, results: tellApart(data.results) });
       requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
       setReport(null);
