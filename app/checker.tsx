@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/report.ts";
+import { actions, isMajorJump, reportText, totals, uncounted, updateTo } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 import { NAME } from "../lib/brand.ts";
 import { stopsFor } from "../lib/watch.ts";
@@ -231,7 +231,7 @@ function Commands({ updates }: { updates: Result[] }) {
 function advice(r: Result): React.ReactNode {
   switch (r.verdict) {
     case "vulnerable":
-      return r.target ? <>Update to <strong>{r.target}</strong> or later</> : <>No safe version is known. Turn it off and replace it.</>;
+      return r.target ? <>Update to <strong>{r.target}</strong>{updateTo(r).slice(r.target.length)}</> : <>No safe version is known. Turn it off and replace it.</>;
     case "closed":
       return <>Removed from WordPress.org{r.closedReason ? ` (${r.closedReason.toLowerCase()})` : ""}. It won’t get updates, so plan to replace it.</>;
     case "needs-version":

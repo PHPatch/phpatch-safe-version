@@ -25,6 +25,10 @@ export function uncounted(results: Result[]): string {
   return n ? `, not counting ${n} we couldn’t check` : "";
 }
 
+/** The advice in words, true for every version it covers. */
+export const updateTo = (r: Pick<Result, "target" | "again">) =>
+  r.again === undefined ? `${r.target} or later` : r.again ? `${r.target}, or to ${r.again} or later` : `${r.target} exactly, because later versions have known holes`;
+
 const holes = (n: number) => `${n} known security ${n === 1 ? "hole" : "holes"}`;
 
 /** What a client needs to read: what is wrong, what to do, and what we couldn't check. */
@@ -32,7 +36,7 @@ export function actions(r: Result): string {
   switch (r.verdict) {
     case "vulnerable":
       if (!r.target) return `${holes(r.vulns.length)}. No fixed version is known, so turn it off and replace it.`;
-      return `${holes(r.vulns.length)}. Update to ${r.target} or later.${
+      return `${holes(r.vulns.length)}. Update to ${updateTo(r)}.${
         r.trap ? ` Version ${r.trap.version} isn’t enough: it still has ${r.trap.open}.` : ""}${
         isMajorJump(r) ? " This is a major update, so test it on a copy of the site first." : ""}`;
     case "closed":

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Result, Vuln } from "../lib/types.ts";
 import { knownOn, stopsFor } from "../lib/watch.ts";
+import { updateTo } from "../lib/report.ts";
 import { plural } from "./stairs.tsx";
 
 const full = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -69,7 +70,7 @@ export function OwnReplay({ results, end }: { results: Result[]; end: string }) 
         <p className={`verdict ${open.length ? "bad" : "good"}`} aria-live="polite">
           {open.length
             ? <><strong>{plural(open.length, "hole")} in {r.version} {at >= last ? (open.length === 1 ? "is" : "are") : open.length === 1 ? "was" : "were"} public.</strong>{" "}
-                {at >= last ? (r.target ? `Move to ${r.target} or later.` : "No fixed version is known.") : "It wasn’t safe to stay on it anymore."}</>
+                {at >= last ? (r.target ? `Move to ${updateTo(r)}.` : "No fixed version is known.") : "It wasn’t safe to stay on it anymore."}</>
             : <><strong>No hole in {r.version} was public yet.</strong> The first came out the next day.</>}
         </p>
         <ul className="vulns came">

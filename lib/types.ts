@@ -73,6 +73,8 @@ export interface Result {
   notes: Vuln[];
   /** Lowest version with no known vulnerability, or null when there is none. */
   target: string | null;
+  /** Set when versions above the target have holes: the version from which all are clear again, or null. */
+  again?: string | null;
   steps: Step[];
   /** The update that closes the worst hole but still leaves others open. */
   trap: Step | null;

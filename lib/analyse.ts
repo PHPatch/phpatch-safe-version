@@ -32,7 +32,20 @@ function plan(holes: Vuln[], current: string, worst: Vuln, latest?: string) {
   // Keep the first step, since that is the update most people would take next.
   const middle = steps.slice(2, -1).filter((s) => s.version !== trap?.version).slice(0, Math.max(0, spare));
   const shown = steps.filter((s) => !middle.includes(s));
-  return { target: at < 0 ? null : newer[at], steps: shown, trap };
+  const target = at < 0 ? null : newer[at];
+  return { target, steps: shown, trap, ...(target && reopens(holes, newer, target)) };
+}
+
+/**
+ * "Or later" is only true when no version above the target has a hole of its own, as
+ * when 8.3.7 is clear, 8.4.0 to 8.4.4 aren't, and 8.4.5 is again. Says from where it holds.
+ */
+function reopens(holes: Vuln[], newer: string[], target: string): Pick<Result, "again"> | null {
+  // The target is clear, so a range that reaches past it must start above it.
+  const above = holes.flatMap((v) => v.ranges).filter((r) => r.to === "*" || compareVersions(r.to, target) > 0);
+  if (!above.length) return null;
+  const past = (v: string) => above.every((r) => r.to !== "*" && (r.toInc ? compareVersions(v, r.to) > 0 : compareVersions(v, r.to) >= 0));
+  return { again: newer.find((v) => compareVersions(v, target) > 0 && past(v)) ?? null };
 }
 
 /** A version nobody has released must not read as good news. */
