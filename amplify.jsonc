@@ -5,5 +5,11 @@
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",
     "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Patch Doublecheck",
+      "emailAndPassword": { "enabled": true, "minPasswordLength": 10 }
+    }
   }
 }

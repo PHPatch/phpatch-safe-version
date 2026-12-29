@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
+const backend = process.env.AMPLIFY_BACKEND_URL ? ` ${new URL(process.env.AMPLIFY_BACKEND_URL).origin}` : "";
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${backend}`,
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -15,6 +16,11 @@ const csp = [
 
 export default {
   poweredByHeader: false,
+  // Both are made for browser code. Row level security decides what they can reach.
+  env: {
+    AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL ?? "",
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "",
+  },
   // The index is read with fs at runtime, so the tracer has to be told about it.
   outputFileTracingIncludes: { "/**": ["./data/index/**/*"] },
   outputFileTracingExcludes: { "/**": [".claude/**", "tests/**", "docs/**"] },

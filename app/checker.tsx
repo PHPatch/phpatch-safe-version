@@ -3,6 +3,10 @@
 import { useRef, useState } from "react";
 import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/report.ts";
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
+import { NAME } from "../lib/brand.ts";
+import { stopsFor } from "../lib/watch.ts";
+import { OwnReplay, Replay } from "./replay.tsx";
+import { plural, Stairs } from "./stairs.tsx";
 
 const EXAMPLES = {
   sample: `sample-forms 5.0
@@ -17,7 +21,6 @@ my-custom-plugin 1.0`,
 };
 const COMMAND = "wp plugin list --fields=name,status,version --format=csv";
 
-const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const dayEastern = (iso: string) =>
@@ -27,7 +30,7 @@ const dataDate = (m: Pick<IndexMeta, "builtAt" | "cveAsOf">) => (m.cveAsOf && m.
 
 type Meta = Pick<IndexMeta, "mode" | "builtAt" | "cveAsOf" | "plugins">;
 
-export function Checker({ meta }: { meta: Meta }) {
+export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
   const [list, setList] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -57,6 +60,9 @@ export function Checker({ meta }: { meta: Meta }) {
     }
   }
 
+  const end = dataDate(meta).slice(0, 10);
+  // Replay the visitor's own plugins when they have something to show, and the example otherwise.
+  const own = report?.results.some((r) => r.version && stopsFor(r.vulns, r.version, end).length > 1);
   return (
     <>
       <section className="ask">
@@ -93,7 +99,8 @@ export function Checker({ meta }: { meta: Meta }) {
         </form>
       </section>
       {report && <Results report={report} headingRef={heading} />}
-      {!report && <Story />}
+      {report && own ? <OwnReplay key={report.checkedAt} results={report.results} end={end} />
+        : rocket.length ? <Replay vulns={rocket} end={end} /> : !report && <Story />}
       {!report && (
         <p className="data">
           Checked against two sources, Wordfence and the CVE List: {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
@@ -188,7 +195,7 @@ function ClientReport({ results, date }: { results: Result[]; date: string }) {
         {quiet > 0 && <p>Nothing significant is known for {need.length ? "the other " : ""}{plural(quiet, "plugin")}.</p>}
         <p className="soft">
           This covers published plugin vulnerabilities only. “Nothing known” isn’t proof that a plugin is safe.
-          Made with PHPatch Safe Version, phpatch-safe-version.amplify.app
+          Made with {NAME}, phpatch-safe-version.amplify.app
         </p>
       </article>
       <div className="actions">
@@ -224,7 +231,7 @@ function advice(r: Result): React.ReactNode {
     case "closed":
       return <>Removed from WordPress.org{r.closedReason ? ` (${r.closedReason.toLowerCase()})` : ""}. It won’t get updates, so plan to replace it.</>;
     case "needs-version":
-      return <>Add its version. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
+      return <>Add its version as a number, such as 3.2.1. {plural(r.vulns.length, "vulnerability is", "vulnerabilities are")} on record for this plugin.</>;
     case "odd-version":
       return r.latest
         ? <>Check the version: {r.version} is newer than the latest release, {r.latest}</>
@@ -303,22 +310,6 @@ function Story() {
         </p>
       </div>
     </section>
-  );
-}
-
-/** Each step is a version; its height is how many known holes that version still has. */
-function Stairs({ steps, first = " now" }: { steps: Step[]; first?: string }) {
-  const max = Math.max(...steps.map((s) => s.open));
-  return (
-    <ol className="stairs" aria-label="Known vulnerabilities left at each version">
-      {steps.map((s, i) => (
-        <li key={s.version} className={s.open ? "" : "done"}>
-          <span className="n">{s.open ? plural(s.open, "hole") : "None known"}</span>
-          <span className="bar" style={{ height: s.open ? 10 + Math.round((s.open / max) * 46) : 4 }} aria-hidden="true" />
-          <span className="v">{s.version}{i === 0 && <small>{first}</small>}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

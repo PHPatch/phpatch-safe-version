@@ -128,3 +128,36 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
   .sheet { border: 0; padding: 0; max-width: none; }
   .sheet li { break-inside: avoid; }
 }
+
+.scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1.3rem; }
+.scrub label { font-weight: 750; font-size: 1.35rem; min-width: 9.5rem; }
+.scrub input { flex: 1 1 12rem; min-height: 2.9rem; accent-color: var(--action); }
+.story .verdict { color: var(--ink); font-size: 1.2rem; line-height: 1.35; margin: 0 0 1.2rem; padding: 0.9rem 1rem; background: var(--wash); min-height: 5.1rem; }
+.story .verdict.bad { background: #ffe9c9; }
+.verdict strong { display: block; }
+.replay .stairs { min-height: 7.4rem; }
+.replay .stairs li { max-width: 33.33%; }
+
+.desk { padding-block: 1.2rem 4rem; }
+.desk h1 { font-size: clamp(1.8rem, 4.4vw, 2.8rem); max-width: 46rem; }
+.wait { padding-block: 4rem; color: var(--soft); }
+.deskbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--soft); margin-bottom: 1.6rem; overflow-wrap: anywhere; }
+.desk input[type="email"], .desk input[type="password"], .desk input[type="date"], .add input {
+  font: inherit; color: inherit; width: 100%; min-height: 2.9rem; padding: 0.4rem 0.8rem; margin-bottom: 1rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0;
+}
+.add { max-width: 40rem; margin-top: 1.6rem; padding: 1.3rem; border: 1px solid var(--line); }
+.add textarea { margin-bottom: 1rem; }
+.add input[type="date"] { max-width: 14rem; margin-bottom: 0.4rem; }
+.sites { margin-top: 2rem; }
+.sites > li { display: grid; gap: 0.8rem; border-top: 1px solid var(--line); padding-block: 1.5rem; }
+.sites > li.changed { border-top: 3px solid var(--hole); }
+.sites h2 { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+.sites li li + li { margin-top: 0.9rem; }
+.sites .advice { font-weight: 450; font-size: 1.1rem; }
+.sites .news > button { margin-top: 0.3rem; }
+.quiet { min-height: 2.75rem; border: 0; padding: 0; color: var(--soft); text-decoration: underline; font-weight: 450; }
+@media (min-width: 54rem) { .sites > li { grid-template-columns: 4fr 8fr; gap: 2rem; } }
+.which { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 1rem; }
+.which label { font-weight: 650; }
+.which select { font: inherit; color: inherit; min-height: 2.9rem; max-width: 100%; padding: 0.3rem 0.6rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+.came { min-height: 9rem; }

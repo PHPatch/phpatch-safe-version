@@ -1,0 +1,257 @@
+"use client";
+
+import { createClient } from "@aws-amplifygen3/backend-client-js";
+import { useCallback, useEffect, useState } from "react";
+import type { Report, Result } from "../../lib/types.ts";
+import { answered, holeId, knownOn } from "../../lib/watch.ts";
+import { plural } from "../stairs.tsx";
+
+interface Change { id: number; pick_id: number; version: string; hole: string; title: string; score: number | null; published: string | null; link: string; target: string | null }
+interface Pick { id: number; site_id: number; slug: string; name: string; version: string; known: string[]; chosen_at: string; checked_at: string | null }
+interface Site { id: number; name: string }
+
+let client: ReturnType<typeof createClient<any>> | undefined;
+const backend = () => (client ??= createClient<any>(process.env.AMPLIFY_BACKEND_URL!, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!));
+
+const SAY: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "That email and password don’t match an account.",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "That email already has an account. Sign in instead.",
+  PASSWORD_TOO_SHORT: "Use a password of at least 10 characters.",
+  INVALID_EMAIL: "Check the email address.",
+};
+const today = () => new Date().toISOString().slice(0, 10);
+const nice = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
+const time = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+async function ask(list: string): Promise<Report> {
+  const res = await fetch("/api/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ list: list.replace(/<[^>]*>/g, " ") }) });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error ?? "The check did not finish. Try again in a minute.");
+  return data;
+}
+/** The recheck runs on the server. It reads only the rows this agency may see. */
+async function recheck() {
+  const { data } = await backend().auth.getSession();
+  const res = await fetch("/api/watch", { method: "POST", headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "The recheck did not finish. Try again in a minute.");
+}
+
+export function Sites() {
+  const [user, setUser] = useState<{ email?: string } | null | undefined>(undefined);
+  const look = useCallback(() => backend().auth.getSession().then(({ data }) => setUser(data.session?.user ?? null), () => setUser(null)), []);
+  useEffect(() => { look(); }, [look]);
+  if (user === undefined) return <p className="wait">Checking sign-in…</p>;
+  return user ? <Desk email={user.email ?? ""} onOut={() => setUser(null)} /> : <Door onIn={look} />;
+}
+
+function Door({ onIn }: { onIn: () => void }) {
+  const [fresh, setFresh] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function go(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { auth } = backend();
+    const { error } = await (fresh ? auth.signUp.email({ email, password, name: email.split("@")[0] }) : auth.signIn.email({ email, password }));
+    setBusy(false);
+    if (error) return setError(SAY[error.code ?? ""] ?? "That didn’t work. Try again in a minute.");
+    onIn();
+  }
+  return (
+    <section className="ask">
+      <div className="intro">
+        <h1>Know which client sites stopped being safe</h1>
+        <p>
+          Save each client’s plugins and the versions you stopped at. When a new hole turns up in one of them, you see which
+          client it affects and the version to move to.
+        </p>
+      </div>
+      <form onSubmit={go}>
+        <label htmlFor="email">Email</label>
+        <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label htmlFor="password">Password</label>
+        <input id="password" type="password" required minLength={fresh ? 10 : 1} autoComplete={fresh ? "new-password" : "current-password"}
+          value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="rule" />
+        {fresh && <p id="rule" className="soft">At least 10 characters. Only your account can read the sites you save.</p>}
+        <div className="actions">
+          <button type="submit" className="primary" disabled={busy}>{busy ? "One moment…" : fresh ? "Create account" : "Sign in"}</button>
+          <button type="button" onClick={() => { setFresh(!fresh); setError(""); }}>{fresh ? "I have an account" : "Create an account"}</button>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+      </form>
+    </section>
+  );
+}
+
+function Desk({ email, onOut }: { email: string; onOut: () => void }) {
+  const [sites, setSites] = useState<Site[] | null>(null);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [changes, setChanges] = useState<Change[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    const [s, p, c] = await Promise.all([
+      backend().from("sites").select("id, name").order("name"),
+      backend().from("picks").select("id, site_id, slug, name, version, known, chosen_at, checked_at").order("name").limit(1000),
+      backend().from("changes").select("id, pick_id, version, hole, title, score, published, link, target").order("published", { ascending: false }).limit(1000),
+    ]);
+    if (s.error || p.error || c.error) return setError("Your sites couldn’t be loaded. Refresh the page to try again.");
+    setSites(s.data as Site[]);
+    setPicks(p.data as Pick[]);
+    setChanges(c.data as Change[]);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function doing(what: string, work: () => Promise<unknown>) {
+    setBusy(what);
+    setError("");
+    try { await work(); } catch (e) { setError(e instanceof TypeError ? "Could not reach the server. Check your connection and try again." : (e as Error).message); }
+    await load();
+    setBusy("");
+  }
+
+  const news = (p: Pick) => changes.filter((c) => c.pick_id === p.id && c.version === p.version);
+  const of = (s: Site) => picks.filter((p) => p.site_id === s.id);
+  const hit = (s: Site) => of(s).some((p) => news(p).length > 0);
+
+  /** Records the move to the new version, with whatever is already known about it. */
+  const moved = (p: Pick, target: string) => doing(`move-${p.id}`, async () => {
+    const r = (await ask(`${p.slug} ${target}`)).results[0];
+    if (!r || !answered(r)) throw new Error(`${p.name} ${target} couldn’t be checked just now. Try again shortly.`);
+    const { error } = await backend().from("picks").update({ version: target, known: r.vulns.map(holeId), chosen_at: new Date().toISOString() }).eq("id", p.id);
+    if (error) throw new Error("The new version couldn’t be saved. Try again in a minute.");
+  });
+
+  if (!sites) return error ? <p className="error" role="alert">{error}</p> : <p className="wait">Loading your sites…</p>;
+  const bad = sites.filter(hit);
+  const checked = picks.map((p) => p.checked_at).filter((x): x is string => !!x).sort().at(-1);
+  return (
+    <>
+      <div className="deskbar">
+        <span>{email}</span>
+        <button type="button" onClick={() => backend().auth.signOut().then(onOut)}>Sign out</button>
+      </div>
+      <h1 aria-live="polite">
+        {!sites.length ? "Add your first client site" : bad.length ? (sites.length === 1 ? `${sites[0].name} stopped being safe` : `${bad.length} of your ${sites.length} client sites stopped being safe`) : "No version you chose has a new known hole"}
+      </h1>
+      <p className="sum">
+        {sites.length > 0 && (checked ? `Last checked ${time(checked)}. ` : "Not checked yet. ")}
+        “No new hole” isn’t proof that a site is safe.
+      </p>
+      <div className="actions">
+        <button type="button" className="primary" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? "Close" : "Add a client site"}</button>
+        {picks.length > 0 && <button type="button" disabled={!!busy} onClick={() => doing("recheck", recheck)}>{busy === "recheck" ? "Checking…" : "Check now"}</button>}
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {(adding || !sites.length) && <Add onSaved={() => { setAdding(false); doing("recheck", recheck); }} />}
+      <ul className="sites">
+        {[...bad, ...sites.filter((s) => !hit(s))].map((s) => (
+          <li key={s.id} className={hit(s) ? "changed" : ""}>
+            <div className="what">
+              <h2>{s.name}</h2>
+              <p className="v">{plural(of(s).length, "plugin")}</p>
+              <button type="button" className="quiet" disabled={!!busy} onClick={() => {
+                if (confirm(`Remove ${s.name} and its saved plugins?`)) doing(`drop-${s.id}`, async () => {
+                  const { error } = await backend().from("sites").delete().eq("id", s.id);
+                  if (error) throw new Error("The site couldn’t be removed. Try again in a minute.");
+                });
+              }}>Remove</button>
+            </div>
+            <ul>
+              {of(s).sort((a, b) => news(b).length - news(a).length).map((p) => <Row key={p.id} p={p} news={news(p)} busy={busy} onMoved={moved} />)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Row({ p, news, busy, onMoved }: { p: Pick; news: Change[]; busy: string; onMoved: (p: Pick, target: string) => void }) {
+  const target = news[0]?.target;
+  return (
+    <li className={news.length ? "news" : ""}>
+      <p className="advice">
+        <strong>{p.name} {p.version}</strong>{" "}
+        {news.length > 0
+          ? <>was your choice on {nice(p.chosen_at)}. Since then, {plural(news.length, "new hole")} came out.{" "}
+              {target ? <>Move to <strong>{target}</strong>.</> : <>No fixed version is known. Turn it off and replace it.</>}</>
+          : p.known.length ? <>had {plural(p.known.length, "known hole")} when you saved it. Nothing new since.</>
+          : p.checked_at ? <>has nothing known against it.</> : <>hasn’t been checked yet.</>}
+      </p>
+      {news.length > 0 && (
+        <ul className="vulns">
+          {news.map((c) => (
+            <li key={c.id}>
+              <a href={c.link} target="_blank" rel="noreferrer">{c.title}</a>
+              <p>{c.score === null ? "Not rated" : `Rated ${Number(c.score).toFixed(1)} out of 10`}{c.published && `, published ${nice(c.published)}`}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {target && (
+        <button type="button" disabled={!!busy} onClick={() => onMoved(p, target)}>
+          {busy === `move-${p.id}` ? "Saving…" : `I’ve updated it to ${target}`}
+        </button>
+      )}
+    </li>
+  );
+}
+
+function Add({ onSaved }: { onSaved: () => void }) {
+  const [name, setName] = useState("");
+  const [list, setList] = useState("");
+  const [since, setSince] = useState(today());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { results } = await ask(list);
+      const usable = new Map<string, Result>();
+      for (const r of results) if (r.slug && r.version && (r.vulns.length || answered(r))) usable.set(r.slug, r);
+      if (!usable.size) throw new Error("None of these plugins could be matched. Use the folder name and version, such as wp-rocket 3.24.2.");
+      const site = await backend().from("sites").insert({ name: name.trim() }).select("id").single();
+      if (site.error) throw new Error(/too_many/.test(site.error.message) ? "An account can hold 50 sites for now." : "The site couldn’t be saved. Try again in a minute.");
+      const rows = [...usable.values()].map((r) => ({
+        site_id: (site.data as { id: number }).id, slug: r.slug, name: r.name, version: r.version,
+        // What was public on the day the version was chosen. Anything later is news.
+        known: (since >= today() ? r.vulns : r.vulns.filter((v) => v.published === null || knownOn([v], r.version!, since).length > 0)).map(holeId),
+        chosen_at: since >= today() ? new Date().toISOString() : `${since}T12:00:00Z`,
+      }));
+      const saved = await backend().from("picks").insert(rows);
+      if (saved.error) {
+        await backend().from("sites").delete().eq("id", (site.data as { id: number }).id);
+        throw new Error(/too_many/.test(saved.error.message) ? "An account can hold 1,000 plugins for now." : "The plugins couldn’t be saved. Try again in a minute.");
+      }
+      const missed = results.length - usable.size;
+      if (missed) alert(`${plural(missed, "plugin")} couldn’t be matched to a public record, so ${missed === 1 ? "it isn’t" : "they aren’t"} being watched.`);
+      onSaved();
+    } catch (e) {
+      setError(e instanceof TypeError ? "Could not reach the server. Check your connection and try again." : (e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="add" onSubmit={save}>
+      <label htmlFor="name">Client or site name</label>
+      <input id="name" required maxLength={80} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+      <label htmlFor="plugins">Plugins and the versions you stopped at, one per line</label>
+      <textarea id="plugins" required rows={5} spellCheck={false} autoCapitalize="off" placeholder="plugin-name 1.2.3" value={list} onChange={(e) => setList(e.target.value)} />
+      <label htmlFor="since">When did you choose these versions?</label>
+      <input id="since" type="date" max={today()} value={since} onChange={(e) => setSince(e.target.value || today())} />
+      <p className="soft">Pick an earlier date to see what has come out since then.</p>
+      <div className="actions"><button type="submit" className="primary" disabled={busy}>{busy ? "Saving…" : "Save and watch"}</button></div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  );
+}

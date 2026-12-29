@@ -1,12 +1,16 @@
-# PHPatch Safe Version
+# Patch Doublecheck
 
 **[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:40 demo](https://youtu.be/RcLHqvDl0CQ).
 
 ![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
 
-Finds the WordPress plugin update that closes **every** known vulnerability, not just the first one.
+Finds the WordPress plugin version you can stop at, then tells you when that changes.
 
-The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Safe Version tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
+- **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
+- **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to.
+- **Replay:** drag the date on the home page to see WP Rocket 3.24.2 go from fine to unsafe, from its published records.
+
+The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 
 ## Run it
 
@@ -37,14 +41,16 @@ aws amplifygen3 deploy                                     # prints the preview 
 aws amplifygen3 deploy -e production                       # after checking the preview
 ```
 
-To refresh the data daily, connect the repository so that production follows the `live` branch, and stop preview from building on every push:
+The first deploy to each environment also creates its database and sign-in from the `backend` block and applies `migrations/`. After that, every deploy applies new migrations by itself.
+
+To refresh the data every six hours, connect the repository so that production follows the `live` branch, and stop preview from building on every push:
 
 ```bash
 aws amplifygen3 app edit --git . --git-branch live
 aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
 ```
 
-Then run `bash infra/daily-refresh.sh` in AWS CloudShell. It makes Amazon EventBridge Scheduler run a small AWS Lambda function at 4:17 AM Eastern every day, and the function starts a production build that collects fresh data. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
+Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, and half an hour later has the app recheck every client site. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 
@@ -66,11 +72,24 @@ Wordfence is the main source, but holes that other companies publish can take a 
 
 Site Health shows display names, not slugs, and an obscure plugin can carry a popular one's name. Each build fetches the names of WordPress.org's 1,200 most-used plugins. Any other name is checked with WordPress.org first. When it still isn't clear which plugin is meant, the app asks for the slug instead of guessing.
 
-The list is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
+A list pasted into the free check is used for the answer only. It isn't logged or stored. Plugin names are sent to WordPress.org to look them up.
 
 ### Use it from another site
 
 `POST /api/check` with `{"list": "wp-rocket 3.24.1"}` answers any website, with no key. Show the notices in `meta.notices` next to the records, as the data's terms ask.
+
+### Client sites and privacy
+
+Three Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and the version chosen) and `changes` (holes published since). The rules are in the database, in `migrations/`, not only in the app's code:
+
+- Row level security lets an account reach its own rows only, even with a direct call to the data API.
+- No account can write its own alerts. Only the app's server role can, and it can't change what an agency saved.
+- A signed-in "Check now" reads through the agency's own token, so it sees that agency's rows and no others.
+- Deleting an account deletes everything it saved.
+
+`scripts/privacy-check.ts` proves this against a deployed preview: it signs up two agencies and has one try to read, change, delete and pose as the other.
+
+An answer of "couldn't check" is never recorded as "still fine".
 
 ### Report for a client
 
@@ -86,10 +105,10 @@ The list is used for the answer only. It isn't logged or stored. Plugin names ar
 
 ## Related work
 
-PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Safe Version is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
+PHPatch published `wpchecker`, a beta command-line tool, in October 2026, and has since discontinued it. It read plugin versions from a live site and looked them up in a small bundled dataset. Patch Doublecheck, first called PHPatch Safe Version, is a separate app written from scratch in December 2026. It shares no code or data with wpchecker, and answers a different question: which update is actually safe to land on.
 
 ## Data and licence
 
 Code: MIT. Vulnerability data: Wordfence Intelligence, © Defiant Inc., under its [terms](https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/), which allow display and redistribution when the copyright line and licence are kept. CVE, © The MITRE Corporation. The app links every record and shows its notice.
 
-Not affiliated with or endorsed by WordPress, Wordfence or AWS.
+Not affiliated with or endorsed by WordPress, Wordfence, WP Rocket or AWS.

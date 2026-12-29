@@ -1,5 +1,5 @@
-import { check } from "../../../lib/check.ts";
 import { MAX_CHARS, MAX_PLUGINS, parseInput } from "../../../lib/parse.ts";
+import { checkList } from "../../../lib/source.ts";
 
 // Anyone may call this from their own site: it holds no accounts, cookies or secrets.
 const OPEN = { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" };
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     return fail(422, `That is ${items.length} plugins. Check up to ${MAX_PLUGINS} at a time.`);
   try {
     // The list is used for this answer only. It is never logged or stored.
-    return Response.json(await check(items), { headers: OPEN });
+    return Response.json(await checkList(list), { headers: OPEN });
   } catch (e) {
     console.error("check failed:", e instanceof Error ? e.message : "unknown error");
     return fail(500, "The check did not finish. Try again in a minute.");
