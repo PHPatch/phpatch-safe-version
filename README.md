@@ -8,7 +8,7 @@ Finds the WordPress plugin version you can stop at, then tells you when that cha
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
 - **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to.
-- **Replay:** drag the date on the home page to see WP Rocket 3.24.2 go from fine to unsafe, from its published records.
+- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Check your own list and Play works on your plugins too.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 

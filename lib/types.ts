@@ -50,6 +50,8 @@ export interface InputItem {
   slug: string | null;
   name: string | null;
   version: string | null;
+  /** What stood where the version belongs, when it isn't one: "latest", "invalid". */
+  typed?: string;
 }
 
 export type Verdict = "vulnerable" | "needs-version" | "closed" | "unrecognised" | "odd-version" | "minor" | "clear";
@@ -65,6 +67,7 @@ export interface Result {
   slug: string | null;
   name: string;
   version: string | null;
+  typed?: string;
   vulns: Vuln[];
   /** Records the source marks informational. Shown, but they never decide the advice. */
   notes: Vuln[];

@@ -161,3 +161,14 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .which label { font-weight: 650; }
 .which select { font: inherit; color: inherit; min-height: 2.9rem; max-width: 100%; padding: 0.3rem 0.6rem; background: var(--wash); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
 .came { min-height: 9rem; }
+
+.top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2rem 1.4rem; }
+.trio > li { border-top: 1px solid var(--line); padding-block: 0.9rem; }
+.trio > li.hit { border-top: 3px solid var(--hole); }
+.trio h3 { font-size: 1.1rem; line-height: 1.3; }
+.trio button { margin-top: 0.3rem; }
+.story .next { margin-top: 1.3rem; }
+.parts { margin: 0; }
+.parts div { border-top: 1px solid var(--line); padding-block: 0.8rem; }
+.parts dt { font-weight: 700; }
+.parts dd { margin: 0; color: var(--soft); }

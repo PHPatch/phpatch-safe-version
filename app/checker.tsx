@@ -5,7 +5,10 @@ import { actions, isMajorJump, reportText, totals, uncounted } from "../lib/repo
 import type { IndexMeta, Report, Result, Step, Vuln } from "../lib/types.ts";
 import { NAME } from "../lib/brand.ts";
 import { stopsFor } from "../lib/watch.ts";
-import { OwnReplay, Replay } from "./replay.tsx";
+import type { SampleClient } from "../lib/sample-view.ts";
+import { About } from "./about.tsx";
+import { OwnReplay, SharedNote } from "./replay.tsx";
+import { Sample } from "./sample.tsx";
 import { plural, Stairs } from "./stairs.tsx";
 
 const EXAMPLES = {
@@ -30,7 +33,7 @@ const dataDate = (m: Pick<IndexMeta, "builtAt" | "cveAsOf">) => (m.cveAsOf && m.
 
 type Meta = Pick<IndexMeta, "mode" | "builtAt" | "cveAsOf" | "plugins">;
 
-export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
+export function Checker({ meta, sample }: { meta: Meta; sample: SampleClient[] | null }) {
   const [list, setList] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -61,7 +64,6 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
   }
 
   const end = dataDate(meta).slice(0, 10);
-  // Replay the visitor's own plugins when they have something to show, and the example otherwise.
   const own = report?.results.some((r) => r.version && stopsFor(r.vulns, r.version, end).length > 1);
   return (
     <>
@@ -72,6 +74,7 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
             An update can fix one security hole and leave another open. Paste your WordPress plugins to find
             the version of each that closes every one on record.
           </p>
+          {sample && <p>Then keep watch: a version that’s fine today can stop being safe. <a href="#sample">See it happen to a sample client</a></p>}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); run(list); }}>
           <label htmlFor="list">Your plugins, one per line</label>
@@ -99,8 +102,9 @@ export function Checker({ meta, rocket }: { meta: Meta; rocket: Vuln[] }) {
         </form>
       </section>
       {report && <Results report={report} headingRef={heading} />}
-      {report && own ? <OwnReplay key={report.checkedAt} results={report.results} end={end} />
-        : rocket.length ? <Replay vulns={rocket} end={end} /> : !report && <Story />}
+      {report && own && <OwnReplay key={report.checkedAt} results={report.results} end={end} />}
+      {sample ? <Sample clients={sample} end={end} invite /> : !report && <Story />}
+      <About />
       {!report && (
         <p className="data">
           Checked against two sources, Wordfence and the CVE List: {meta.plugins.toLocaleString("en-US")} plugins with known vulnerabilities, data
@@ -235,7 +239,7 @@ function advice(r: Result): React.ReactNode {
     case "odd-version":
       return r.latest
         ? <>Check the version: {r.version} is newer than the latest release, {r.latest}</>
-        : <>Check the version: we couldn’t confirm that {r.version} exists</>;
+        : <>Check the version: we couldn’t confirm that {r.version} exists. It’s newer than every version in our records.</>;
     case "minor":
       return <>No significant vulnerability is known for this version</>;
     default:
@@ -250,7 +254,7 @@ function Row({ r, meta }: { r: Result; meta: IndexMeta }) {
     <li className={`row ${r.verdict}`}>
       <div className="what">
         <h3>{r.name}</h3>
-        <p className="v">{r.version ? `Installed: ${r.version}` : "No version given"}</p>
+        <p className="v">{r.version ? `Installed: ${r.version}` : r.typed ? `“${r.typed}” isn’t a version number` : "No version given"}</p>
       </div>
       <div className="do">
         <p className="advice">{advice(r)}</p>
@@ -265,14 +269,14 @@ function Row({ r, meta }: { r: Result; meta: IndexMeta }) {
           <>
             <details>
               <summary>{plural(r.vulns.length, "known vulnerability", "known vulnerabilities")}, worst {worst(r.vulns)}</summary>
-              <ul className="vulns">{r.vulns.map((v) => <Hole key={v.id} v={v} meta={meta} />)}</ul>
+              <ul className="vulns">{r.vulns.map((v) => <Hole key={v.id} v={v} plugin={r.name} meta={meta} />)}</ul>
             </details>
           </>
         )}
         {r.notes.length > 0 && (
           <details>
             <summary>{plural(r.notes.length, "low-impact note")}, not counted above</summary>
-            <ul className="vulns">{r.notes.map((v) => <Hole key={v.id} v={v} meta={meta} />)}</ul>
+            <ul className="vulns">{r.notes.map((v) => <Hole key={v.id} v={v} plugin={r.name} meta={meta} />)}</ul>
           </details>
         )}
       </div>
@@ -313,10 +317,11 @@ function Story() {
   );
 }
 
-function Hole({ v, meta }: { v: Vuln; meta: IndexMeta }) {
+function Hole({ v, plugin, meta }: { v: Vuln; plugin: string; meta: IndexMeta }) {
   return (
     <li>
       <a href={v.link} target="_blank" rel="noreferrer">{v.title}</a>
+      <SharedNote title={v.title} plugin={plugin} />
       <p>
         {v.score === null ? "Not rated" : `${v.severity} ${v.score.toFixed(1)}`}
         {v.cve && <>, <a href={`https://www.cve.org/CVERecord?id=${v.cve}`} target="_blank" rel="noreferrer">{v.cve}</a></>}

@@ -4,6 +4,8 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { useCallback, useEffect, useState } from "react";
 import type { Report, Result } from "../../lib/types.ts";
 import { answered, holeId, knownOn } from "../../lib/watch.ts";
+import type { SampleClient } from "../../lib/sample-view.ts";
+import { Sample } from "../sample.tsx";
 import { plural } from "../stairs.tsx";
 
 interface Change { id: number; pick_id: number; version: string; hole: string; title: string; score: number | null; published: string | null; link: string; target: string | null }
@@ -36,12 +38,12 @@ async function recheck() {
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "The recheck did not finish. Try again in a minute.");
 }
 
-export function Sites() {
+export function Sites({ sample, end }: { sample: SampleClient[] | null; end: string }) {
   const [user, setUser] = useState<{ email?: string } | null | undefined>(undefined);
   const look = useCallback(() => backend().auth.getSession().then(({ data }) => setUser(data.session?.user ?? null), () => setUser(null)), []);
   useEffect(() => { look(); }, [look]);
   if (user === undefined) return <p className="wait">Checking sign-in…</p>;
-  return user ? <Desk email={user.email ?? ""} onOut={() => setUser(null)} /> : <Door onIn={look} />;
+  return user ? <Desk email={user.email ?? ""} onOut={() => setUser(null)} /> : <><Door onIn={look} />{sample && <Sample clients={sample} end={end} />}</>;
 }
 
 function Door({ onIn }: { onIn: () => void }) {
@@ -67,7 +69,7 @@ function Door({ onIn }: { onIn: () => void }) {
         <h1>Know which client sites stopped being safe</h1>
         <p>
           Save each client’s plugins and the versions you stopped at. When a new hole turns up in one of them, you see which
-          client it affects and the version to move to.
+          client it affects and the version to move to. Every site is checked again every six hours.
         </p>
       </div>
       <form onSubmit={go}>
@@ -142,6 +144,7 @@ function Desk({ email, onOut }: { email: string; onOut: () => void }) {
       </h1>
       <p className="sum">
         {sites.length > 0 && (checked ? `Last checked ${time(checked)}. ` : "Not checked yet. ")}
+        {sites.length > 0 && "Checked again every six hours. "}
         “No new hole” isn’t proof that a site is safe.
       </p>
       <div className="actions">
