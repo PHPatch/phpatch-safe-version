@@ -199,13 +199,13 @@ function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boo
       {sites.length > 1 && sites.some(exposed) && (
         <table className="rank">
           <caption>Longest with a known hole first</caption>
-          <thead><tr><th scope="col">Client site</th><th scope="col">Days with a known hole</th><th scope="col">Open now</th></tr></thead>
+          <thead><tr><th scope="col">Client site</th><th scope="col">Days with a known hole</th><th scope="col">New holes</th></tr></thead>
           <tbody>
             {[...sites].sort((a, b) => exposed(b) - exposed(a)).map((s) => (
               <tr key={s.id}>
                 <th scope="row"><a href={`#site-${s.id}`}>{s.name}</a></th>
                 <td>{exposed(s)}</td>
-                <td className={hit(s) ? "open" : ""}>{hit(s) ? plural(of(s).flatMap(news).length, "hole") : "None new"}</td>
+                <td className={hit(s) ? "open" : ""}>{hit(s) ? of(s).flatMap(news).length : "None"}</td>
               </tr>
             ))}
           </tbody>
@@ -226,7 +226,7 @@ function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boo
               }}>Remove</button>
             </div>
             <ul>
-              {of(s).sort((a, b) => news(b).length - news(a).length).map((p) => <Row key={p.id} p={p} news={news(p)} busy={busy} onMoved={moved} />)}
+              {of(s).sort((a, b) => news(b).length - news(a).length).map((p) => <Row key={p.id} p={p} news={news(p)} busy={busy} onMoved={moved} auto={p.by_site && feeds.some((f) => f.site_id === s.id && !!f.last_at)} />)}
               {ever(s).length > 0 && <li><History site={s.name} picks={ever(s)} past={past} found={changes} today={now} /></li>}
               <li><Reports feed={feeds.find((f) => f.site_id === s.id)} site={s} empty={!ever(s).length} busy={!!busy} onSet={(on) => setFeed(s, on)} onLook={() => doing("look", async () => {})} /></li>
             </ul>
@@ -273,7 +273,7 @@ function Reports({ feed, site, empty, busy, onSet, onLook }: { feed?: Feed; site
   );
 }
 
-function Row({ p, news, busy, onMoved }: { p: Pick; news: Change[]; busy: string; onMoved: (p: Pick, target: string) => void }) {
+function Row({ p, news, busy, onMoved, auto }: { auto: boolean; p: Pick; news: Change[]; busy: string; onMoved: (p: Pick, target: string) => void }) {
   const target = news[0]?.target;
   return (
     <li className={news.length ? "news" : ""}>
@@ -297,7 +297,8 @@ function Row({ p, news, busy, onMoved }: { p: Pick; news: Change[]; busy: string
           ))}
         </ul>
       )}
-      {target && (
+      {target && auto && <p className="soft">Update it on the site. The next report will show it here.</p>}
+      {target && !auto && (
         <button type="button" disabled={!!busy} onClick={() => onMoved(p, target)}>
           {busy === `move-${p.id}` ? "Saving…" : `I’ve updated it to ${target}`}
         </button>
