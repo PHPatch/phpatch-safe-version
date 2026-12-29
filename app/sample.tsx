@@ -72,7 +72,7 @@ export function Sample({ clients, end, invite }: { clients: SampleClient[]; end:
         </p>
         <ul className="trio">
           {clients.map((c) => {
-            const list = news(c).sort((a, b) => b.published!.localeCompare(a.published!));
+            const list = news(c);
             const moved = updated.includes(c.client);
             return (
               <li key={c.client} className={list.length ? "hit" : ""}>

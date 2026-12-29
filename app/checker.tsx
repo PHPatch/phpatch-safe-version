@@ -144,7 +144,7 @@ function Results({ report, headingRef }: { report: Report; headingRef: React.Ref
       <ClientReport key={`client-${report.checkedAt}`} results={results} date={dayEastern(dataDate(meta))} />
       {vendor.length > 0 && (
         <p className="vendor">
-          Not on WordPress.org, so update from the vendor: {vendor.map((r) => `${r.name} ${r.target}`).join(", ")}.
+          Not on WordPress.org, so update from the vendor: {[...new Set(vendor.map((r) => `${r.name} ${r.target}`))].join(", ")}.
         </p>
       )}
       <ul className="rows">{rest.map((r, i) => <Row key={`${report.checkedAt}-${i}`} r={r} meta={meta} />)}</ul>

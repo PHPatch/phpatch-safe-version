@@ -5,6 +5,7 @@ const PARTS: [string, string][] = [
   ["Amazon EventBridge", "Every six hours, a schedule starts the next two steps."],
   ["AWS Lambda", "A small function starts a build that collects the newest records. Half an hour later, the same function tells the app to recheck every client site."],
   ["Amazon SES", "It emails an agency when one of its clients stops being safe, if the agency has turned alerts on."],
+  ["A report from the site", "One command lets a client site send its own plugin versions. Its key can do that for one site and nothing else."],
   ["Row-level security", "The database itself decides who can read each row, so one agency can’t see another’s clients."],
 ];
 

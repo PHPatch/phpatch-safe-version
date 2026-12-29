@@ -8,6 +8,7 @@ Finds the WordPress plugin version you can stop at, then tells you when that cha
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
 - **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
+- **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites are ranked by days with a known hole.
 - **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Check your own list and Play works on your plugins too.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
@@ -80,7 +81,7 @@ A list pasted into the free check is used for the answer only. It isn't logged o
 
 ### Client sites and privacy
 
-Five Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and the version chosen), `changes` (holes published since), `moves` (each version it left, filed by the database itself) and `alerts` (who wants emails). The rules are in the database, in `migrations/`, not only in the app's code:
+Six Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and the version chosen), `changes` (holes published since), `moves` (each version it left, filed by the database itself), `alerts` (who wants emails) and `feeds` (a key for each site that reports its own versions). The rules are in the database, in `migrations/`, not only in the app's code:
 
 - Row level security lets an account reach its own rows only, even with a direct call to the data API.
 - No account can write or edit its own history.
@@ -91,6 +92,17 @@ Five Postgres tables hold what an agency saves: `sites`, `picks` (a plugin and t
 `scripts/privacy-check.ts` proves this against a deployed preview: it signs up two agencies and has one try to read, change, delete and pose as the other.
 
 An answer of "couldn't check" is never recorded as "still fine".
+
+### Reports from a client site
+
+"Let this site report its own versions" makes a command with a key for that one site:
+
+```bash
+wp plugin list --fields=name,version,status --format=json --skip-plugins --skip-themes \
+  | curl -sS -H "Authorization: Bearer <key>" --data-binary @- https://phpatch-safe-version.amplify.app/api/report
+```
+
+It prints what is known about each version. The report holds plugin folder names, versions and status, and nothing else about the site. The key can file reports for its one site. It can't read anything, and it stops working when the agency turns it off. An empty or broken report changes nothing, and a plugin that couldn't be checked is never taken for removed. Someone who controls the client's server could send a false report, so the history says "the site reported", not that it was verified.
 
 ### Email alerts
 
