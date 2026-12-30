@@ -203,3 +203,5 @@ code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.
 .add legend { font-weight: 650; padding: 0; }
 .add fieldset label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; font-weight: 450; margin: 0; }
 .add fieldset input { width: auto; min-height: 0; margin: 0; padding: 0; }
+.letter { font-family: inherit; font-size: 0.95rem; }
+.letter .url { font-size: min(1em, 2.9vw); white-space: nowrap; }
