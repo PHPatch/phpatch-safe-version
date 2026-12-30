@@ -1,13 +1,13 @@
 # Patch Doublecheck
 
-**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:54 demo](https://youtu.be/OBjNZlsnScA).
+**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:55 demo](https://youtu.be/LTz4Dh6HDMQ).
 
 ![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
 
 Finds the WordPress plugin version you can stop at, then tells you when that changes.
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
-- **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
+- **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every eight hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
 - **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites with an open hole come first, then the ones with the most days with a known hole.
 - **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Then update it, or let the site report its new version, and see the dated history and the ranking change. Check your own list and Play works on your plugins too.
 
@@ -44,14 +44,14 @@ aws amplifygen3 deploy -e production                       # after checking the 
 
 The first deploy to each environment also creates its database and sign-in from the `backend` block and applies `migrations/`. After that, every deploy applies new migrations by itself.
 
-To refresh the data every six hours, connect the repository so that production follows the `live` branch, and stop preview from building on every push:
+To refresh the data every eight hours, connect the repository so that production follows the `live` branch, and stop preview from building on every push:
 
 ```bash
 aws amplifygen3 app edit --git . --git-branch live
 aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
 ```
 
-Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, watches `/api/data` until that data is up, then has the app recheck every client site. Half an hour later it rechecks once more, in case the build was slow. An alert already sent isn't sent again. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
+Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 AM, 12:17 PM and 8:17 PM Eastern time. It starts a production build that collects fresh data, watches `/api/data` until that data is up, then has the app recheck every client site. Half an hour later it rechecks once more, in case the build was slow. An alert already sent isn't sent again. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 

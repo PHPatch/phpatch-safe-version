@@ -1,4 +1,4 @@
-"""Every six hours: starts a build that collects fresh records, then has the app recheck every client site.
+"""Every eight hours: starts a build that collects fresh records, then has the app recheck every client site.
 
 EventBridge Scheduler can't start an Amplify build itself yet, so it calls this function with
 {"do": "build"}. The function watches the app until the fresh records are up, then rechecks at

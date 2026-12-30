@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       {done === "yes" ? <p>Your client sites are still being checked. You can turn the emails on again under <a href="/sites">Client sites</a>.</p>
         : typeof t === "string" ? (
           <form method="post" action={`/api/stop?t=${encodeURIComponent(t)}`}>
-            <p>Your client sites stay saved, and they’re still checked every six hours.</p>
+            <p>Your client sites stay saved, and they’re still checked every eight hours.</p>
             <button type="submit" className="primary">Stop the emails</button>
           </form>
         ) : <p>That didn’t work. Open the link from the email again, or turn the emails off under <a href="/sites">Client sites</a>.</p>}
