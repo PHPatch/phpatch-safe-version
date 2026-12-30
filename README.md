@@ -8,8 +8,8 @@ Finds the WordPress plugin version you can stop at, then tells you when that cha
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
 - **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
-- **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites are ranked by days with a known hole.
-- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Check your own list and Play works on your plugins too.
+- **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites with an open hole come first, then the ones with the most days with a known hole.
+- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Then update it, or let the site report its new version, and see the dated history and the ranking change. Check your own list and Play works on your plugins too.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 
