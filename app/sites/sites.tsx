@@ -27,7 +27,7 @@ const SAY: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Use a password of at least 10 characters.",
   INVALID_EMAIL: "Check the email address.",
 };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayOf(new Date().toISOString());
 const nice = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
 const time = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
