@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Vuln } from "../lib/types.ts";
-import { APP } from "../lib/brand.ts";
+import { ALERTS, APP, NAME } from "../lib/brand.ts";
 import { emails } from "../lib/alert.ts";
 import { CHOSEN, newSince, type SampleClient } from "../lib/sample-view.ts";
 import { daysOpen } from "../lib/history.ts";
@@ -18,7 +18,7 @@ const words = (day: string) => new Date(day).toLocaleDateString("en-US", { month
 const mail = (c: SampleClient, holes: Vuln[]) => {
   const [m] = emails(holes.map((v, i) => ({ id: i, email: "", stop: "sample", site: c.client, plugin: c.plugin, version: c.version, target: c.target,
     title: v.title, score: v.score, published: v.published!.slice(0, 10), link: v.link })), APP);
-  return `Subject: ${m.subject}\n\n${m.text.split("\n\nYou asked")[0]}`;
+  return `From: ${NAME} <${ALERTS}>\nTo: you@youragency.example\nSubject: ${m.subject}\n\n${m.text.split("\n\nYou asked")[0]}`;
 };
 
 /** The same client as the watch list would store it, before or after the move. */
@@ -111,7 +111,7 @@ export function Sample({ clients, end, invite }: { clients: SampleClient[]; end:
                 {list.length > 0 && at >= last && (
                   <details>
                     <summary>The email the agency would get</summary>
-                    <pre className="mail">{mail(c, list)}</pre>
+                    <pre className="mail letter">{mail(c, list).replaceAll("\n  https:", "\nhttps:").split(/(https:\S+)/).map((s, i) => (i % 2 ? <span key={i} className="url">{s}</span> : s))}</pre>
                   </details>
                 )}
                 {moved === "site" && <><p>The site’s command would print this:</p><pre className="mail">{printed(c)}</pre></>}

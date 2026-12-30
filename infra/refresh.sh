@@ -1,7 +1,8 @@
 #!/bin/bash
 # Creates the refresh on AWS: every six hours Amazon EventBridge Scheduler runs a
 # small AWS Lambda function, which starts an Amplify production build to collect
-# fresh records. Half an hour later it has the app recheck every client site.
+# fresh records and has the app recheck every client site as soon as they are up.
+# Half an hour later it rechecks again, in case the build was slow.
 # Run this from the repository's root in AWS CloudShell, in the app's Region.
 # Running it again updates everything in place.
 # To email alerts too, name a sender that Amazon SES has confirmed:
@@ -59,10 +60,10 @@ printf '{"Variables":{"APP":"%s","WATCH_TOKEN":"%s","ALERT_FROM":"%s","ALERT_REP
 if aws lambda get-function --function-name "$NAME" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$NAME" --zip-file "fileb://$zip" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$NAME"
-  aws lambda update-function-configuration --function-name "$NAME" --handler refresh.handler --timeout 240 --environment "file://$settings" >/dev/null
+  aws lambda update-function-configuration --function-name "$NAME" --handler refresh.handler --timeout 800 --environment "file://$settings" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$NAME"
 else
-  aws lambda create-function --function-name "$NAME" --runtime python3.13 --handler refresh.handler --timeout 240 \
+  aws lambda create-function --function-name "$NAME" --runtime python3.13 --handler refresh.handler --timeout 800 \
     --role "arn:aws:iam::$ACCOUNT:role/$NAME" --environment "file://$settings" --zip-file "fileb://$zip" >/dev/null
 fi
 aws lambda wait function-active-v2 --function-name "$NAME"

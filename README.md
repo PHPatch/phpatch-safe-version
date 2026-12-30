@@ -51,7 +51,7 @@ aws amplifygen3 app edit --git . --git-branch live
 aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
 ```
 
-Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, and half an hour later has the app recheck every client site. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
+Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, watches `/api/data` until that data is up, then has the app recheck every client site. Half an hour later it rechecks once more, in case the build was slow. An alert already sent isn't sent again. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 
