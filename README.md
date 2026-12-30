@@ -1,6 +1,6 @@
 # Patch Doublecheck
 
-**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:38 demo](https://youtu.be/Tie8_skQMNE).
+**[Try the live app](https://phpatch-safe-version.amplify.app)** or [watch the 1:54 demo](https://youtu.be/OBjNZlsnScA).
 
 ![The answer for WP Rocket 3.24.1: update to 3.24.4, with a chart of 3 holes, 2 holes, then none](docs/answer.png)
 
@@ -8,8 +8,8 @@ Finds the WordPress plugin version you can stop at, then tells you when that cha
 
 - **Check, with no account:** paste a plugin list and get the update that closes every known vulnerability, not just the first one.
 - **Watch your client sites:** sign in, save each client's plugins and the versions you chose. Every six hours the app rechecks them, and shows which client stopped being safe and the version to move to. Each client has a dated history to print or copy: what was chosen, when a hole was published, when it was updated, and how many days that took.
-- **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites are ranked by days with a known hole.
-- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Check your own list and Play works on your plugins too.
+- **Let sites report themselves:** one WP-CLI command on a client's server sends its plugin versions, and a crontab line keeps them up to date. Updates and removals then appear in the history by themselves, marked as reported by the site. Client sites with an open hole come first, then the ones with the most days with a known hole.
+- **Sample agency, with no account:** press Play on the home page and see one of three invented clients stop being safe, from WP Rocket's real published records. Then update it, or let the site report its new version, and see the dated history and the ranking change. Check your own list and Play works on your plugins too.
 
 The fix for one vulnerability can still carry another. WP Rocket 3.24.2 closed a critical hole (CVE-2026-125812) while two more stayed open until 3.24.4. Patch Doublecheck tests every candidate version against every record for that plugin, and shows how many holes are left at each step.
 
@@ -51,7 +51,7 @@ aws amplifygen3 app edit --git . --git-branch live
 aws amplifygen3 env edit --env preview --git-branch ""     # preview deploys from the CLI only
 ```
 
-Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, and half an hour later has the app recheck every client site. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
+Then run `bash infra/refresh.sh` in AWS CloudShell. Amazon EventBridge Scheduler then runs a small AWS Lambda function at 4:17 and 10:17, morning and evening, Eastern time. It starts a production build that collects fresh data, watches `/api/data` until that data is up, then has the app recheck every client site. Half an hour later it rechecks once more, in case the build was slow. An alert already sent isn't sent again. It can only start builds of this one environment. If a source can't be fetched, the last good version stays live. To release new code, merge `main` into `live`.
 
 Every live build downloads the Wordfence feed, which allows about one download per 30 minutes. Leave that long between builds.
 

@@ -2,9 +2,9 @@ import { REPO } from "../lib/brand.ts";
 
 const PARTS: [string, string][] = [
   ["AWS Amplify", "The website, the Postgres database and the sign-in are one app, set up in one file and released together."],
-  ["Amazon EventBridge", "Every six hours, a schedule starts the next two steps."],
-  ["AWS Lambda", "A small function starts a build that collects the newest records. Half an hour later, the same function tells the app to recheck every client site."],
-  ["Amazon SES", "It emails an agency when one of its clients stops being safe, if the agency has turned alerts on."],
+  ["Amazon EventBridge", "Every six hours, a schedule starts the next step."],
+  ["AWS Lambda", "A small function starts a build that collects the newest records. As soon as they’re up, the same function has the app recheck every client site."],
+  ["Amazon SES", "It emails an agency when one of its clients stops being safe, if the agency has turned alerts on. Only that function can send. The app itself has no permission to send email."],
   ["A report from the site", "One command lets a client site send its own plugin versions. Its key can do that for one site and nothing else."],
   ["Row-level security", "The database itself decides who can read each row, so one agency can’t see another’s clients."],
 ];

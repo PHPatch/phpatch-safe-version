@@ -7,6 +7,8 @@ import { answered, holeId, knownOn } from "../../lib/watch.ts";
 import { command, cronLine } from "../../lib/feed.ts";
 import { daysOpen, dayOf, type Past } from "../../lib/history.ts";
 import type { SampleClient } from "../../lib/sample-view.ts";
+import { byNeed } from "../../lib/rank.ts";
+import { Rank } from "../rank.tsx";
 import { History } from "../history.tsx";
 import { Sample } from "../sample.tsx";
 import { plural } from "../stairs.tsx";
@@ -25,7 +27,7 @@ const SAY: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Use a password of at least 10 characters.",
   INVALID_EMAIL: "Check the email address.",
 };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayOf(new Date().toISOString());
 const nice = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
 const time = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -164,7 +166,10 @@ function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boo
 
   if (!sites) return error ? <p className="error" role="alert">{error}</p> : <p className="wait">Loading your sites…</p>;
   const bad = sites.filter(hit);
-  const ranked = [...sites].sort((a, b) => Number(hit(b)) - Number(hit(a)) || exposed(b) - exposed(a));
+  // Holes a version already had when it was saved are still open, though they aren't news.
+  const open = (s: Site) => of(s).reduce((n, p) => n + p.known.length + news(p).length, 0);
+  const rows = sites.map((s) => ({ id: s.id, name: s.name, open: open(s), days: exposed(s) })).sort(byNeed);
+  const ranked = rows.map((r) => sites.find((s) => s.id === r.id)!);
   // A site can report a version that already had holes. That one never "stopped" being safe.
   const stopped = bad.every((s) => of(s).some((p) => news(p).some((c) => fresh(p, c))));
   const count = bad.length === 1 && sites.length === 1 ? sites[0].name : `${bad.length} of your ${sites.length} client sites`;
@@ -196,20 +201,8 @@ function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boo
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {(adding || !sites.length) && <Add onSaved={() => { setAdding(false); doing("recheck", recheck); }} onEmpty={() => { setAdding(false); load(); }} />}
-      {sites.length > 1 && sites.some(exposed) && (
-        <table className="rank">
-          <caption>Longest with a known hole first</caption>
-          <thead><tr><th scope="col">Client site</th><th scope="col">Days with a known hole</th><th scope="col">New holes</th></tr></thead>
-          <tbody>
-            {[...sites].sort((a, b) => exposed(b) - exposed(a)).map((s) => (
-              <tr key={s.id}>
-                <th scope="row"><a href={`#site-${s.id}`}>{s.name}</a></th>
-                <td>{exposed(s)}</td>
-                <td className={hit(s) ? "open" : ""}>{hit(s) ? of(s).flatMap(news).length : "None"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {sites.length > 1 && rows.some((r) => r.open || r.days) && (
+        <Rank link sites={rows} />
       )}
       <ul className="sites">
         {ranked.map((s) => (
