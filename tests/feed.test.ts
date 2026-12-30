@@ -28,7 +28,7 @@ test("the terminal reply names what to move to", () => {
 test("the command carries only that site's key, and cron spreads the load", () => {
   const key = "003b0000-0000-4000-8000-000000000000";
   assert.match(command("https://app", key), /^wp plugin list .*Bearer 003b0000.*https:\/\/app\/api\/report$/);
-  assert.match(cronLine("https://app", key), /^59 \*\/6 \* \* \* cd /);
+  assert.match(cronLine("https://app", key), /^59 \*\/8 \* \* \* cd /);
 });
 
 const past = [{ pick_id: 1, version: "3.24.2", known: [], chosen_at: "2026-12-18", until: "2026-12-20", by_site: true }];

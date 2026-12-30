@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates the refresh on AWS: every six hours Amazon EventBridge Scheduler runs a
+# Creates the refresh on AWS: every eight hours Amazon EventBridge Scheduler runs a
 # small AWS Lambda function, which starts an Amplify production build to collect
 # fresh records and has the app recheck every client site as soon as they are up.
 # Half an hour later it rechecks again, in case the build was slow.
@@ -75,7 +75,7 @@ schedule() {
   local target='{"Arn":"'$FUNCTION'","RoleArn":"arn:aws:iam::'$ACCOUNT':role/'$NAME'-schedule","RetryPolicy":{"MaximumRetryAttempts":0},"Input":"{\"do\":\"'$3'\"}"}'
   local verb=create-schedule
   aws scheduler get-schedule --name "$1" >/dev/null 2>&1 && verb=update-schedule
-  aws scheduler $verb --name "$1" --schedule-expression "cron($2 4,10,16,22 * * ? *)" \
+  aws scheduler $verb --name "$1" --schedule-expression "cron($2 4,12,20 * * ? *)" \
     --schedule-expression-timezone America/New_York --flexible-time-window Mode=OFF --target "$target" >/dev/null
   aws scheduler get-schedule --name "$1" --query '{Schedule:ScheduleExpression,Zone:ScheduleExpressionTimezone,State:State,Input:Target.Input}'
 }

@@ -75,7 +75,7 @@ function Door({ onIn }: { onIn: () => void }) {
         <h1>Know which client sites stopped being safe</h1>
         <p>
           Save each client’s plugins and the versions you stopped at. When a new hole turns up in one of them, you see which
-          client it affects and the version to move to. Every site is checked again every six hours. Type the versions once, or let
+          client it affects and the version to move to. Every site is checked again every eight hours. Type the versions once, or let
           each site report its own with one command.
         </p>
       </div>
@@ -185,7 +185,7 @@ function Desk({ email, confirmed, mail, onOut }: { email: string; confirmed: boo
       </h1>
       <p className="sum">
         {sites.length > 0 && (checked ? `Last checked ${time(checked)}. ` : "Not checked yet. ")}
-        {sites.length > 0 && "Checked again every six hours. "}
+        {sites.length > 0 && "Checked again every eight hours. "}
         “No new hole” isn’t proof that a site is safe.
       </p>
       <div className="actions">
@@ -254,7 +254,7 @@ function Reports({ feed, site, empty, busy, onSet, onLook }: { feed?: Feed; site
             <button type="button" disabled={busy} onClick={onLook}>See if it arrived</button>
             <span role="status">{state}</span>
           </div>
-          <p>To report every six hours, add this line to the server’s crontab, with your own path:</p>
+          <p>To report every eight hours, add this line to the server’s crontab, with your own path:</p>
           <pre>{cronLine(location.origin, feed.key)}</pre>
           <div className="actions"><button type="button" onClick={() => copy(cronLine(location.origin, feed.key))}>Copy the crontab line</button></div>
           {feed.last_at && feed.skipped > 0 && <p>{plural(feed.skipped, "plugin")} in the last report couldn’t be matched to a public record, so {feed.skipped === 1 ? "it isn’t" : "they aren’t"} being watched.</p>}

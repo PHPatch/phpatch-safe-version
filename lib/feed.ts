@@ -35,6 +35,6 @@ export function reply(filed: Filed, plugins: Reported[], results: Result[], unma
 /** The command a client site runs, on the machine WordPress is on. */
 export const command = (origin: string, key: string) =>
   `wp plugin list --fields=name,version,status --format=json --skip-plugins --skip-themes | curl -sS -H "Authorization: Bearer ${key}" --data-binary @- ${origin}/api/report`;
-/** The same, four times a day, at a minute taken from the key so sites don't all call at once. */
+/** The same, three times a day, at a minute taken from the key so sites don't all call at once. */
 export const cronLine = (origin: string, key: string) =>
-  `${parseInt(key.slice(0, 4), 16) % 60} */6 * * * cd /path/to/wordpress && ${command(origin, key)} >/dev/null`;
+  `${parseInt(key.slice(0, 4), 16) % 60} */8 * * * cd /path/to/wordpress && ${command(origin, key)} >/dev/null`;
